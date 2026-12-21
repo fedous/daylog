@@ -28,6 +28,9 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "immagine: costruisce e avvia l'immagine Docker (lenti); saltali con -m \"not immagine\"",
+]
 
 [dependency-groups]
 dev = [

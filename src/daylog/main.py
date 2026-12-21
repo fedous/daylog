@@ -3,7 +3,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
@@ -47,6 +47,12 @@ app.include_router(days_routes.router)
 app.include_router(habits_routes.router)
 app.include_router(history_routes.router)
 app.include_router(pwa.router)
+
+
+@app.get("/healthz", response_class=PlainTextResponse, include_in_schema=False)
+def healthz() -> str:
+    """Per le probe di Container Apps: nessuna dependency, così una probe non risveglia Neon."""
+    return "ok"
 
 
 @app.exception_handler(habits.HabitNotFound)

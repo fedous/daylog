@@ -1,0 +1,11 @@
+# Il contesto di build: tutto escluso, tranne quello che serve all'immagine.
+# Così .env, .venv, .git e le cache non finiscono mai nell'immagine (che è pubblica).
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!src/
+!alembic.ini
+!migrations/
+**/__pycache__
