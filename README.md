@@ -6,7 +6,7 @@ Tracker personale per la costanza: abitudini fisse da spuntare ogni giorno (con 
 
 Stack: Python con FastAPI, Jinja2 e HTMX, PostgreSQL. Si gestisce con uv.
 
-> In sviluppo: per ora gira solo in locale.
+> In sviluppo. Gira su Azure Container Apps, dietro il login Google, per un utente solo.
 
 ## Sviluppo
 
@@ -25,6 +25,15 @@ uv run ruff check && uv run ruff format # lint e formattazione
 ```
 
 La CI (`.github/workflows/ci.yml`) rifà gli stessi controlli a ogni push e pull request: `ruff check`, `ruff format --check` e `pytest`, con Postgres in un container come in locale.
+
+A ogni push su `main`, con lint e test verdi, il job `deploy` della stessa CI pubblica l'app su Azure Container Apps:
+- costruisce l'immagine e la pubblica su `ghcr.io/fedous/daylog`, con il tag uguale allo SHA del commit;
+- fa il login ad Azure con OIDC, senza segreti a lunga scadenza;
+- controlla che Easy Auth sia acceso;
+- lancia le migrazioni con il Container Apps Job `daylog-migrate` e ne aspetta l'esito;
+- aggiorna l'app e prova `/healthz`.
+
+Il job usa l'environment `production` di GitHub, che accetta solo il ramo `main`.
 
 ### Log
 
