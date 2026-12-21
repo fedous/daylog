@@ -1,4 +1,6 @@
-from pydantic import Field
+from typing import Self
+
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -20,3 +22,14 @@ class Settings(BaseSettings):
     user_email: str = "io@example.com"
     # Fino a quanti giorni fa si cambiano spunte e note
     edit_window_days: int = Field(default=7, ge=0)
+    # Solo in locale, dove Easy Auth non c'è: senza intestazione si entra come user_email (ADR-0011)
+    dev_login: bool = False
+    # Container Apps la imposta da sé in ogni container: dice che si è su Azure, non in locale
+    container_app_name: str | None = Field(default=None, validation_alias="CONTAINER_APP_NAME")
+
+    @model_validator(mode="after")
+    def dev_login_solo_in_locale(self) -> Self:
+        """Il dev login su Azure aprirebbe l'app a chiunque: meglio non partire."""
+        if self.dev_login and self.container_app_name:
+            raise ValueError("DAYLOG_DEV_LOGIN non si può usare dentro Container Apps")
+        return self

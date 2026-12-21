@@ -11,6 +11,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from alembic.script import ScriptDirectory
+from easyauth import INTESTAZIONE, principal
 from sqlalchemy import URL, create_engine, make_url, text
 from testcontainers.community.postgres import PostgresContainer
 from testcontainers.core.container import DockerContainer
@@ -98,6 +99,7 @@ def test_l_app_risponde_dal_container(rete, postgres, immagine):
         DockerContainer(immagine)
         .with_network(rete)
         .with_env("DATABASE_URL", dalla_rete)
+        .with_env("DAYLOG_USER_EMAIL", "io@example.com")
         .with_exposed_ports(8000)
         .waiting_for(HttpWaitStrategy(8000, "/healthz").with_startup_timeout(60))
     )
@@ -105,7 +107,8 @@ def test_l_app_risponde_dal_container(rete, postgres, immagine):
     with app:
         base = f"http://{app.get_container_host_ip()}:{app.get_exposed_port(8000)}"
         sonda = httpx.get(f"{base}/healthz")
-        oggi = httpx.get(f"{base}/")
+        # L'intestazione che su Azure aggiunge Easy Auth, davanti al container (ADR-0011)
+        oggi = httpx.get(f"{base}/", headers={INTESTAZIONE: principal("io@example.com")})
         stile = httpx.get(f"{base}/static/style.css")
 
     assert sonda.text == "ok"

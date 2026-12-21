@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from daylog import days, habits, logs, pwa, users
+from daylog import auth, days, habits, logs, pwa, users
 from daylog.config import Settings
 from daylog.days import routes as days_routes
 from daylog.habits import routes as habits_routes
@@ -26,11 +26,15 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     settings = Settings()
     engine = create_engine(settings.database_url)
     with Session(engine) as session, session.begin():
-        # L'id va letto qui: dopo il commit gli attributi dell'oggetto scadono
-        user_id = users.get_or_create(session, settings.user_email).id
+        # Id ed email vanno letti qui: dopo il commit gli attributi dell'oggetto scadono
+        user = users.get_or_create(session, settings.user_email)
+        user_id, user_email = user.id, user.email
     app.state.engine = engine
     app.state.user_id = user_id
+    # L'allowlist (ADR-0011): l'email già normalizzata da get_or_create
+    app.state.user_email = user_email
     app.state.edit_window_days = settings.edit_window_days
+    app.state.dev_login = settings.dev_login
     # L'id e non l'email: nei log niente dati personali
     logger.info(
         "daylog avviato",
@@ -53,6 +57,18 @@ app.include_router(pwa.router)
 def healthz() -> str:
     """Per le probe di Container Apps: nessuna dependency, così una probe non risveglia Neon."""
     return "ok"
+
+
+@app.exception_handler(auth.NotAuthenticated)
+def not_authenticated(request: Request, exc: auth.NotAuthenticated) -> PlainTextResponse:
+    """In produzione Easy Auth manda al login prima: un 401 lo vede solo chi lo aggira."""
+    return PlainTextResponse("Accesso non autenticato", status_code=401)
+
+
+@app.exception_handler(auth.Forbidden)
+def forbidden(request: Request, exc: auth.Forbidden) -> PlainTextResponse:
+    """Un account Google diverso da quello ammesso (DAYLOG_USER_EMAIL)."""
+    return PlainTextResponse("Questo account non può usare daylog", status_code=403)
 
 
 @app.exception_handler(habits.HabitNotFound)

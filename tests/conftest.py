@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from easyauth import INTESTAZIONE, principal
 from fastapi.testclient import TestClient
 from sqlalchemy import URL, Engine, create_engine, make_url, text
 from sqlalchemy.orm import Session
@@ -120,6 +121,11 @@ def client(sessione: Session, io: User, oggi: date, finestra: EditWindow) -> Tes
     app.dependency_overrides[get_edit_window] = lambda: finestra
     # L'utente al posto del lifespan: gira la get_user_id vera, che lo segna nella richiesta
     app.state.user_id = io.id
-    yield TestClient(app)
+    app.state.user_email = io.email
+    app.state.dev_login = False
+    # Ogni richiesta arriva come se Easy Auth avesse autenticato l'utente dei test (ADR-0011)
+    yield TestClient(app, headers={INTESTAZIONE: principal(io.email)})
     app.dependency_overrides.clear()
     del app.state.user_id
+    del app.state.user_email
+    del app.state.dev_login

@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
+from daylog import auth
 from daylog.days import EditWindow
 from daylog.db.session import get_session
 
@@ -14,10 +15,14 @@ ROME = ZoneInfo("Europe/Rome")
 
 
 def get_user_id(request: Request) -> int:
-    """L'utente unico della fase 2, trovato o creato dal lifespan.
+    """L'utente unico, trovato o creato dal lifespan, se è lui che Easy Auth ha autenticato.
 
     Lo segna anche in request.state, che vive quanto la richiesta: il log di accesso lo legge da lì.
     """
+    # Il dev login vale solo per le richieste senza intestazione: se c'è, si controlla sempre
+    if auth.INTESTAZIONE in request.headers or not request.app.state.dev_login:
+        email = auth.authenticated_email(request.headers)
+        auth.check_allowed(email, request.app.state.user_email)
     user_id = request.app.state.user_id
     request.state.user_id = user_id
     return user_id

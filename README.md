@@ -12,6 +12,12 @@ Stack: Python con FastAPI, Jinja2 e HTMX, PostgreSQL. Si gestisce con uv.
 
 Serve [uv](https://docs.astral.sh/uv/): scarica da solo Python 3.14 e le dipendenze.
 
+In produzione il login lo fa Easy Auth di Azure Container Apps, con Google, prima che la richiesta arrivi all'app. L'app ammette solo l'utente `DAYLOG_USER_EMAIL`, letto dall'intestazione `X-MS-CLIENT-PRINCIPAL`. In locale Easy Auth non c'è, quindi va acceso il dev login: senza, le pagine rispondono 401. Basta un file `.env` con:
+
+```bash
+DAYLOG_DEV_LOGIN=true
+```
+
 ```bash
 uv run fastapi dev src/daylog/main.py   # server con ricarica automatica su http://localhost:8000
 uv run pytest                           # test
@@ -53,8 +59,9 @@ Variabili d'ambiente, anche da un file `.env` (non va nella repo). I default son
 | Variabile | Default | Cosa fa |
 |---|---|---|
 | `DATABASE_URL` | il Postgres di `compose.yaml` | connessione al database |
-| `DAYLOG_USER_EMAIL` | `io@example.com` | l'utente unico, cercato o creato all'avvio |
+| `DAYLOG_USER_EMAIL` | `io@example.com` | l'utente unico, cercato o creato all'avvio, e l'unico ammesso dal login |
 | `DAYLOG_EDIT_WINDOW_DAYS` | `7` | fino a quanti giorni fa si cambiano spunte e note |
+| `DAYLOG_DEV_LOGIN` | `false` | solo in locale: senza Easy Auth si entra come `DAYLOG_USER_EMAIL`. Dentro Container Apps (dove c'è `CONTAINER_APP_NAME`) l'app non parte |
 
 ## Licenza
 
