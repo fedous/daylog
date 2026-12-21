@@ -31,6 +31,21 @@ jq 'select(.status >= 500)' log.txt   # solo gli errori del server
 
 `PYTHONUNBUFFERED=1` serve quando stdout va in una pipe: senza, Python manda le righe a blocchi.
 
+### Immagine Docker
+
+La stessa immagine serve l'app (il comando di default, `fastapi run` sulla porta 8000) e le migrazioni (`alembic upgrade head`). Per provarla con il Postgres di `compose.yaml`, sulla sua rete `daylog_default`:
+
+```bash
+docker compose up -d --wait
+docker build -t daylog .
+docker run --rm --network daylog_default \
+  -e DATABASE_URL=postgresql+psycopg://daylog:daylog@db:5432/daylog daylog alembic upgrade head
+docker run --rm --network daylog_default -p 127.0.0.1:8000:8000 \
+  -e DATABASE_URL=postgresql+psycopg://daylog:daylog@db:5432/daylog daylog
+```
+
+`/healthz` risponde `ok` senza toccare il database: è per le probe della piattaforma. I test dell'immagine (`tests/test_immagine.py`) sono lenti; per saltarli: `uv run pytest -m "not immagine"`.
+
 ## Configurazione
 
 Variabili d'ambiente, anche da un file `.env` (non va nella repo). I default sono quelli dello sviluppo in locale.
