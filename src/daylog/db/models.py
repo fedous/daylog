@@ -114,3 +114,27 @@ class Source(Timestamps, Base):
     url: Mapped[str]
     topic: Mapped[str]
     active: Mapped[bool]
+
+
+class DigestHeadline(Timestamps, Base):
+    """Un titolo uscito nella rassegna di un giorno.
+
+    Argomento e nome della fonte sono copiati: la rassegna resta com'era anche se poi cambiano.
+    """
+
+    __tablename__ = "digest_headlines"
+    # Un link esce una volta sola, anche in giorni diversi
+    __table_args__ = (
+        UniqueConstraint("user_id", "url"),
+        UniqueConstraint("user_id", "day", "position"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id"))
+    day: Mapped[date]
+    position: Mapped[int]
+    topic: Mapped[str]
+    source_name: Mapped[str]
+    title: Mapped[str]
+    url: Mapped[str]
+    published_at: Mapped[datetime]
