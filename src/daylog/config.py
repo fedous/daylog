@@ -1,6 +1,6 @@
 from typing import Self
 
-from pydantic import Field, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,6 +24,13 @@ class Settings(BaseSettings):
     edit_window_days: int = Field(default=7, ge=0)
     # Solo in locale, dove Easy Auth non c'è: senza intestazione si entra come user_email (ADR-0011)
     dev_login: bool = False
+    # Le chiavi VAPID con cui daylog si presenta ai servizi push (ADR-0012). La pubblica la usa la
+    # pagina per iscrivere il browser, la privata serve solo al job del promemoria.
+    # subject è un contatto per chi gestisce il servizio push: mailto: o un URL senza percorso
+    # (py_vapid rifiuta https://esempio.it/pagina)
+    vapid_public_key: str | None = None
+    vapid_private_key: SecretStr | None = None
+    vapid_subject: str | None = None
     # Container Apps la imposta da sé in ogni container: dice che si è su Azure, non in locale
     container_app_name: str | None = Field(default=None, validation_alias="CONTAINER_APP_NAME")
 

@@ -31,7 +31,7 @@ A ogni push su `main` la CD (`.github/workflows/cd.yml`) richiama la CI e, con l
 - fa il login ad Azure con OIDC, senza segreti a lunga scadenza;
 - controlla che Easy Auth sia acceso;
 - lancia le migrazioni con il Container Apps Job `daylog-migrate` e ne aspetta l'esito;
-- aggiorna l'app e prova `/healthz`.
+- aggiorna il job del promemoria `daylog-reminder`, poi l'app, e prova `/healthz`.
 
 Il job `deploy` usa l'environment `production` di GitHub, che accetta solo il ramo `main`.
 
@@ -45,6 +45,30 @@ jq 'select(.status >= 500)' log.txt   # solo gli errori del server
 ```
 
 `PYTHONUNBUFFERED=1` serve quando stdout va in una pipe: senza, Python manda le righe a blocchi.
+
+### Promemoria serale
+
+Dalla pagina Abitudini si attiva una notifica push con le abitudini di oggi ancora da fare. La manda un comando a parte, che in produzione gira come Container Apps Job a orario:
+
+```bash
+uv run python -m daylog.reminders   # manda solo se a Roma sono le 21, altrimenti esce subito
+```
+
+Serve una coppia di chiavi VAPID, la stessa per l'app (la pubblica) e per il comando (la privata). Per crearla:
+
+```bash
+uv run python - <<'EOF'
+import base64
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+chiave = ec.generate_private_key(ec.SECP256R1())
+privata = chiave.private_numbers().private_value.to_bytes(32, "big")
+pubblica = chiave.public_key().public_bytes(Encoding.X962, PublicFormat.UncompressedPoint)
+for nome, dati in (("PUBLIC", pubblica), ("PRIVATE", privata)):
+    print(f"DAYLOG_VAPID_{nome}_KEY={base64.urlsafe_b64encode(dati).rstrip(b'=').decode()}")
+EOF
+```
 
 ### Immagine Docker
 
@@ -70,6 +94,9 @@ Variabili d'ambiente, anche da un file `.env` (non va nella repo). I default son
 | `DATABASE_URL` | il Postgres di `compose.yaml` | connessione al database |
 | `DAYLOG_USER_EMAIL` | `io@example.com` | l'utente unico, cercato o creato all'avvio, e l'unico ammesso dal login |
 | `DAYLOG_EDIT_WINDOW_DAYS` | `7` | fino a quanti giorni fa si cambiano spunte e note |
+| `DAYLOG_VAPID_PUBLIC_KEY` | nessuno | chiave pubblica VAPID: senza, la pagina non propone il promemoria |
+| `DAYLOG_VAPID_PRIVATE_KEY` | nessuno | chiave privata VAPID, un segreto: serve solo al comando del promemoria |
+| `DAYLOG_VAPID_SUBJECT` | nessuno | contatto per i servizi push, serve al comando del promemoria: `mailto:` o un URL senza percorso (`https://esempio.it`) |
 | `DAYLOG_DEV_LOGIN` | `false` | solo in locale: senza Easy Auth si entra come `DAYLOG_USER_EMAIL`. Dentro Container Apps (dove c'è `CONTAINER_APP_NAME`) l'app non parte |
 
 ## Licenza
