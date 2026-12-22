@@ -72,6 +72,37 @@ def test_ogni_icona_del_manifest_e_un_png_della_misura_dichiarata(client):
         assert misura_png(risposta.content) == icona["sizes"], icona["src"]
 
 
+def test_il_manifest_ha_uno_screenshot_per_il_telefono_e_uno_per_il_desktop(client):
+    # Con gli screenshot Chrome mostra la finestra di installazione completa, con le anteprime:
+    # "narrow" sul telefono, "wide" sul desktop
+    screenshots = client.get(MANIFEST).json()["screenshots"]
+
+    assert {"narrow", "wide"} <= {screenshot["form_factor"] for screenshot in screenshots}
+
+
+def test_ogni_screenshot_del_manifest_e_un_png_della_misura_dichiarata(client):
+    screenshots = client.get(MANIFEST).json()["screenshots"]
+
+    for screenshot in screenshots:
+        risposta = client.get(screenshot["src"])
+        assert risposta.status_code == 200, screenshot["src"]
+        assert risposta.headers["content-type"] == "image/png"
+        assert screenshot["type"] == "image/png"
+        assert misura_png(risposta.content) == screenshot["sizes"], screenshot["src"]
+
+
+def test_ogni_screenshot_rispetta_i_limiti_di_chrome(client):
+    # Fuori da questi limiti Chrome scarta lo screenshot senza avvisi nella pagina:
+    # lati tra 320 e 3840 px, il lungo al massimo 2,3 volte il corto
+    screenshots = client.get(MANIFEST).json()["screenshots"]
+
+    for screenshot in screenshots:
+        corto, lungo = sorted(int(lato) for lato in screenshot["sizes"].split("x"))
+        assert corto >= 320, screenshot["src"]
+        assert lungo <= 3840, screenshot["src"]
+        assert lungo <= 2.3 * corto, screenshot["src"]
+
+
 def test_il_service_worker_e_servito_dalla_radice_senza_cache(client):
     # Dalla radice il suo scope è tutto il sito; da /static/ controllerebbe solo /static/
     risposta = client.get("/sw.js")

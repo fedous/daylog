@@ -18,5 +18,28 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "screenshots": [
+    {
+      "src": "/static/screenshots/oggi-narrow.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Le abitudini di oggi e la nota"
+    },
+    {
+      "src": "/static/screenshots/storico-narrow.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Lo storico con le serie di giorni consecutivi"
+    },
+    {
+      "src": "/static/screenshots/oggi-wide.png",
+      "sizes": "1280x960",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Le abitudini di oggi e la nota"
+    }
   ]
 }

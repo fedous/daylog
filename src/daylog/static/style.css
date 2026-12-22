@@ -49,6 +49,8 @@ main li > label:not(:has(input)) {
 
 main li > [type="number"] {
   width: 6rem;
+  /* Ripetuto qui: per i campi la regola di Pico è più specifica di "main li :is(input, ...)" */
+  margin-bottom: 0;
 }
 
 /* Il messaggio d'errore va a capo, sotto la riga */
