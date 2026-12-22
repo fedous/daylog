@@ -42,7 +42,7 @@ I job `infra` e `deploy` usano l'environment `production` di GitHub, che accetta
 
 ### Infrastruttura
 
-`infra/` descrive con Terraform le risorse Azure di daylog: ambiente, app, job e Easy Auth. La applica la CD. Per vedere le differenze dal PC:
+`infra/` descrive con Terraform le risorse Azure di daylog: ambiente, app, job, Easy Auth, allarmi e raccolta dei log. La applica la CD. Per vedere le differenze dal PC:
 
 ```bash
 cd infra
@@ -52,7 +52,7 @@ terraform init
 terraform plan
 ```
 
-Prima devono già esistere, creati a parte: il gruppo di risorse `daylog`, lo Storage Account con lo stato e l'identità della CD con i suoi ruoli. I segreti non stanno nel codice: i valori si impostano con `az containerapp secret set` (per i job `az containerapp job secret set`), e Terraform li ignora. Anche il tag dell'immagine lo cambia la CD, dopo le migrazioni.
+Prima devono già esistere, creati a parte: il gruppo di risorse `daylog`, lo Storage Account con lo stato, l'identità della CD con i suoi ruoli, l'archivio dei log (`log-base`) e il destinatario degli avvisi (`avvisi-email`). I segreti non stanno nel codice: i valori si impostano con `az containerapp secret set` (per i job `az containerapp job secret set`), e Terraform li ignora. Anche il tag dell'immagine lo cambia la CD, dopo le migrazioni.
 
 ### Log
 
