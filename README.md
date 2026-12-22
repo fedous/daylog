@@ -31,7 +31,7 @@ A ogni push su `main` la CD (`.github/workflows/cd.yml`) richiama la CI e, con l
 - fa il login ad Azure con OIDC, senza segreti a lunga scadenza;
 - controlla che Easy Auth sia acceso;
 - lancia le migrazioni con il Container Apps Job `daylog-migrate` e ne aspetta l'esito;
-- aggiorna l'app e prova `/healthz`.
+- aggiorna il job del promemoria `daylog-reminder`, poi l'app, e prova `/healthz`.
 
 Il job `deploy` usa l'environment `production` di GitHub, che accetta solo il ramo `main`.
 
