@@ -131,9 +131,12 @@ jobs:
           echo "::error::Migrazioni ancora in corso dopo 10 minuti"
           exit 1
 
-      # Il promemoria serale (ADR-0012) parte da solo a orario: qui cambia solo l'immagine
-      - name: Nuova immagine per il job daylog-reminder
-        run: az containerapp job update -g daylog -n daylog-reminder --image "$IMAGE" -o none
+      # Promemoria serale e rassegna partono da soli a orario: qui cambia solo l'immagine
+      - name: Nuova immagine per i job a orario
+        run: |
+          for job in daylog-reminder daylog-digest; do
+            az containerapp job update -g daylog -n "$job" --image "$IMAGE" -o none
+          done
 
       - name: Nuova immagine per l'app
         run: az containerapp update -g daylog -n daylog --image "$IMAGE" -o none

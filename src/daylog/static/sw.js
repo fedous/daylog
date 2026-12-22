@@ -1,7 +1,7 @@
 // Il service worker di daylog: gira nel browser, separato dalle pagine, e intercetta le richieste.
 // Strategia "prima la rete": con la rete tutto va come senza service worker, senza rete
 // i file statici arrivano dalla cache e le pagine diventano la pagina offline.
-// In più riceve le notifiche push del promemoria serale, anche con l'app chiusa.
+// In più riceve le notifiche push (promemoria e rassegna), anche con l'app chiusa.
 // Le spunte e la nota (PUT, DELETE, POST) non passano di qui: offline falliscono.
 
 // Cambiando nome alla cache, la vecchia viene cancellata all'attivazione
@@ -59,30 +59,34 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
-// Il promemoria serale: il job manda {"title": ..., "body": ...}, qui diventa una notifica.
+// I job mandano {"title": ..., "body": ...}, qui diventa una notifica. La rassegna aggiunge la
+// pagina da aprire (url) e il suo tag; senza, è il promemoria serale.
 // Il browser sveglia il service worker anche se daylog è chiuso
 self.addEventListener("push", (event) => {
-  const { title, body } = event.data.json();
+  const { title, body, url = "/", tag = "promemoria" } = event.data.json();
   event.waitUntil(
     self.registration.showNotification(title, {
       body,
       icon: "/static/icons/icon-192.png",
       // Con lo stesso tag una notifica nuova prende il posto della vecchia
-      tag: "promemoria"
+      tag,
+      data: { url }
     })
   );
 });
 
-// Un tocco sulla notifica apre "oggi": nella finestra di daylog già aperta, se c'è
+// Un tocco sulla notifica apre la sua pagina: nella finestra di daylog già aperta, se c'è
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  // Le notifiche mostrate prima di questa versione non hanno data
+  const url = event.notification.data?.url ?? "/";
   event.waitUntil(
     self.clients.matchAll({ type: "window" }).then(async ([finestra]) => {
       if (!finestra) {
-        return self.clients.openWindow("/");
+        return self.clients.openWindow(url);
       }
       await finestra.focus();
-      return finestra.navigate("/");
+      return finestra.navigate(url);
     })
   );
 });

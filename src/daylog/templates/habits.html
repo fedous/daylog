@@ -63,11 +63,11 @@
     </ul>
   {% endif %}
 
-  {# Senza la chiave pubblica VAPID (di solito in locale) il promemoria non si può attivare #}
+  {# Senza la chiave pubblica VAPID (di solito in locale) le notifiche non si possono attivare #}
   {% if request.app.state.vapid_public_key %}
-    <section id="promemoria" data-vapid-key="{{ request.app.state.vapid_public_key }}">
-      <h2>Promemoria serale</h2>
-      <p>Alle 21 una notifica con le abitudini che mancano.</p>
+    <section id="notifiche" data-vapid-key="{{ request.app.state.vapid_public_key }}">
+      <h2>Notifiche</h2>
+      <p>Alle 7 la rassegna, se segui delle fonti. Alle 21 le abitudini che mancano.</p>
       {# Nascosto finché push.js non sa se questo browser è già iscritto #}
       <button type="button" hidden>Attiva su questo dispositivo</button>
       <p role="status"></p>

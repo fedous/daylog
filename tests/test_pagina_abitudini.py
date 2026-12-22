@@ -163,17 +163,17 @@ def test_un_abitudine_di_un_altro_utente_non_si_trova(client, sessione, altro, f
     assert risposta.status_code == 404
 
 
-def test_la_pagina_da_al_browser_la_chiave_per_attivare_il_promemoria(client):
+def test_la_pagina_da_al_browser_la_chiave_per_attivare_le_notifiche(client):
     client.app.state.vapid_public_key = "BChiavePubblica"
 
     pagina = client.get("/habits").text
 
-    assert "Promemoria serale" in pagina
+    assert "<h2>Notifiche</h2>" in pagina
     assert 'data-vapid-key="BChiavePubblica"' in pagina
 
 
-def test_senza_chiave_vapid_il_promemoria_non_si_puo_attivare(client):
+def test_senza_chiave_vapid_le_notifiche_non_si_possono_attivare(client):
     # In locale la chiave di solito manca: la pagina funziona lo stesso
     pagina = client.get("/habits").text
 
-    assert "Promemoria serale" not in pagina
+    assert "<h2>Notifiche</h2>" not in pagina

@@ -45,8 +45,10 @@
       </ul>
       <ul>
         {{ link("/", "Oggi", path == "/" or path.startswith("/days/")) }}
+        {{ link("/digest", "Rassegna", path.startswith("/digest")) }}
         {{ link("/habits", "Abitudini", path.startswith("/habits")) }}
         {{ link("/history", "Storico", path.startswith("/history")) }}
+        {{ link("/sources", "Fonti", path.startswith("/sources")) }}
       </ul>
     </nav>
   </header>

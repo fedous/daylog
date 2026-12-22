@@ -8,12 +8,14 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from daylog import auth, days, habits, logs, pwa, users
+from daylog import auth, days, habits, logs, pwa, sources, users
 from daylog.config import Settings
 from daylog.days import routes as days_routes
+from daylog.digest import routes as digest_routes
 from daylog.habits import routes as habits_routes
 from daylog.history import routes as history_routes
 from daylog.push import routes as push_routes
+from daylog.sources import routes as sources_routes
 from daylog.web import CARTELLA
 
 logger = logging.getLogger(__name__)
@@ -50,10 +52,12 @@ app = FastAPI(title="daylog", lifespan=lifespan)
 app.middleware("http")(logs.access_log)
 app.mount("/static", StaticFiles(directory=CARTELLA / "static"), name="static")
 app.include_router(days_routes.router)
+app.include_router(digest_routes.router)
 app.include_router(habits_routes.router)
 app.include_router(history_routes.router)
 app.include_router(pwa.router)
 app.include_router(push_routes.router)
+app.include_router(sources_routes.router)
 
 
 @app.get("/healthz", response_class=PlainTextResponse, include_in_schema=False)
@@ -81,6 +85,11 @@ def habit_not_found(request: Request, exc: habits.HabitNotFound) -> HTMLResponse
     L'eccezione è già uscita dalla route, quindi get_session ha fatto rollback.
     """
     return HTMLResponse("Abitudine non trovata", status_code=404)
+
+
+@app.exception_handler(sources.SourceNotFound)
+def source_not_found(request: Request, exc: sources.SourceNotFound) -> HTMLResponse:
+    return HTMLResponse("Fonte non trovata", status_code=404)
 
 
 @app.exception_handler(days.OutsideEditWindow)
