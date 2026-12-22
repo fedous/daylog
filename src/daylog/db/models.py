@@ -9,6 +9,7 @@ from sqlalchemy import (
     Index,
     MetaData,
     Text,
+    UniqueConstraint,
     func,
     text,
 )
@@ -99,3 +100,17 @@ class PushSubscription(Timestamps, Base):
     user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id"))
     p256dh: Mapped[str]
     auth: Mapped[str]
+
+
+class Source(Timestamps, Base):
+    """Una fonte della rassegna. L'argomento è un'etichetta: esiste finché una fonte lo usa."""
+
+    __tablename__ = "sources"
+    __table_args__ = (UniqueConstraint("user_id", "url"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id"))
+    name: Mapped[str]
+    url: Mapped[str]
+    topic: Mapped[str]
+    active: Mapped[bool]

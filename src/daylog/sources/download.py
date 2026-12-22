@@ -37,7 +37,7 @@ def download(url: str, allow_private: bool = False) -> bytes:
                     raise SourceUnavailable(f"il sito ha risposto {response.status_code}")
                 return _read_body(response, deadline)
     except (requests.RequestException, urllib3.exceptions.HTTPError) as exc:
-        raise SourceUnavailable(type(exc).__name__) from exc
+        raise SourceUnavailable("il sito non risponde") from exc
     raise SourceUnavailable("troppi redirect")
 
 

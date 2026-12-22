@@ -94,3 +94,22 @@ main li > form:not([role="group"]) button:is(:hover, :focus) {
   --pico-background-color: var(--pico-secondary-hover-background);
   --pico-border-color: var(--pico-secondary-hover-border);
 }
+
+/* --- Fonti: il nome è più lungo dell'argomento, quindi prende più spazio --- */
+
+/* Base 0: contano solo le proporzioni, non la larghezza piena che Pico dà ai campi */
+main li > form[role="group"]:has([name="topic"]) > [name="name"] {
+  flex: 3 1 0;
+}
+
+main li > form[role="group"]:has([name="topic"]) > [name="topic"] {
+  flex: 2 1 0;
+}
+
+main li > form[role="group"]:has([name="topic"]) > button {
+  flex: none;
+}
+
+main li > form[role="group"]:has([name="topic"]) > :is(input, button) {
+  padding-inline: 0.6rem;
+}

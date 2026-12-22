@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Fonti · daylog{% endblock %}
+
+{% block content %}
+  <h1>Fonti</h1>
+
+  {% if error %}
+    <p role="alert">{{ error }}</p>
+  {% endif %}
+
+  <article>
+    <form method="post" action="/sources">
+      {# type="text" e non "url": si può scrivere anche solo ilpost.it #}
+      <input name="url" value="{{ url }}" placeholder="Sito, feed o canale YouTube" required
+             inputmode="url" autocapitalize="off" aria-label="Indirizzo">
+      <input name="topic" value="{{ topic }}" placeholder="Argomento (es. Formula 1)" required
+             list="topics" aria-label="Argomento">
+      <button>Aggiungi</button>
+    </form>
+    {# I suggerimenti del campo argomento: se ne può sempre scrivere uno nuovo #}
+    <datalist id="topics">
+      {% for name, _ in topics %}
+        <option value="{{ name }}"></option>
+      {% endfor %}
+    </datalist>
+  </article>
+
+  {% for name, group in topics %}
+    <h2>{{ name }}</h2>
+    <ul>
+      {% for source in group %}
+        <li>
+          <form method="post" action="/sources/{{ source.id }}" role="group">
+            <input name="name" value="{{ source.name }}" required aria-label="Nome">
+            <input name="topic" value="{{ source.topic }}" required list="topics" aria-label="Argomento">
+            <button>Salva</button>
+          </form>
+          <form method="post" action="/sources/{{ source.id }}/active">
+            {% if source.active %}
+              <button name="active" value="false">Spegni</button>
+            {% else %}
+              <button name="active" value="true">Riaccendi</button>
+            {% endif %}
+          </form>
+          <form method="post" action="/sources/{{ source.id }}/delete">
+            <button>Elimina</button>
+          </form>
+          {% if not source.active %}<small>spenta</small>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Nessuna fonte: aggiungi la prima qui sopra.</p>
+  {% endfor %}
+{% endblock %}
