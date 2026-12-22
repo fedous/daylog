@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from daylog import auth, days, habits, logs, pwa, sources, users
 from daylog.config import Settings
 from daylog.days import routes as days_routes
+from daylog.digest import routes as digest_routes
 from daylog.habits import routes as habits_routes
 from daylog.history import routes as history_routes
 from daylog.push import routes as push_routes
@@ -51,6 +52,7 @@ app = FastAPI(title="daylog", lifespan=lifespan)
 app.middleware("http")(logs.access_log)
 app.mount("/static", StaticFiles(directory=CARTELLA / "static"), name="static")
 app.include_router(days_routes.router)
+app.include_router(digest_routes.router)
 app.include_router(habits_routes.router)
 app.include_router(history_routes.router)
 app.include_router(pwa.router)

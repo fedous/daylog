@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Rassegna · daylog{% endblock %}
+
+{% block content %}
+  <h1>Rassegna{% if day != today %} del {{ day.strftime("%d/%m/%Y") }}{% endif %}</h1>
+  {% if previous or following %}
+    <nav>
+      {% if previous %}<a href="/digest/{{ previous }}">← precedente</a>{% endif %}
+      {% if following %}<a href="/digest/{{ following }}">successiva →</a>{% endif %}
+    </nav>
+  {% endif %}
+
+  {% for name, headlines in topics %}
+    <h2>{{ name }}</h2>
+    <ul>
+      {% for headline in headlines %}
+        <li>
+          <span>
+            {# noreferrer: il sito non sa da dove arrivo #}
+            <a href="{{ headline.url }}" target="_blank" rel="noopener noreferrer">{{ headline.title }}</a><br>
+            <small>{{ headline.source_name }} · {{ headline.published_at.astimezone(rome).strftime("%H:%M") }}</small>
+          </span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    {% if has_sources %}
+      <p>Nessuna rassegna per questo giorno. Quella nuova arriva la mattina alle 7.</p>
+    {% else %}
+      <p>Nessuna rassegna: <a href="/sources">aggiungi le tue fonti</a> e arriva la mattina alle 7.</p>
+    {% endif %}
+  {% endfor %}
+{% endblock %}

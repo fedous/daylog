@@ -33,6 +33,14 @@ def headlines_of(session: Session, user_id: int, day: date) -> list[DigestHeadli
     return list(session.scalars(query))
 
 
+def neighbours(session: Session, user_id: int, day: date) -> tuple[date | None, date | None]:
+    """I giorni della rassegna precedente e della successiva: quelli senza si saltano."""
+    days = select(DigestHeadline.day).where(DigestHeadline.user_id == user_id)
+    before = days.where(DigestHeadline.day < day).order_by(DigestHeadline.day.desc())
+    after = days.where(DigestHeadline.day > day).order_by(DigestHeadline.day)
+    return session.scalar(before.limit(1)), session.scalar(after.limit(1))
+
+
 def compose(
     session: Session, user_id: int, day: date, now: datetime, read: Reader = sources.read
 ) -> list[DigestHeadline]:
