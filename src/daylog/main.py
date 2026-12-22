@@ -36,6 +36,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     app.state.user_email = user_email
     app.state.edit_window_days = settings.edit_window_days
     app.state.dev_login = settings.dev_login
+    app.state.vapid_public_key = settings.vapid_public_key
     # L'id e non l'email: nei log niente dati personali
     logger.info(
         "daylog avviato",

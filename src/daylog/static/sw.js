@@ -1,6 +1,7 @@
 // Il service worker di daylog: gira nel browser, separato dalle pagine, e intercetta le richieste.
 // Strategia "prima la rete": con la rete tutto va come senza service worker, senza rete
 // i file statici arrivano dalla cache e le pagine diventano la pagina offline.
+// In più riceve le notifiche push del promemoria serale, anche con l'app chiusa.
 // Le spunte e la nota (PUT, DELETE, POST) non passano di qui: offline falliscono.
 
 // Cambiando nome alla cache, la vecchia viene cancellata all'attivazione
@@ -56,4 +57,32 @@ self.addEventListener("fetch", (event) => {
         .catch(() => caches.match(richiesta))
     );
   }
+});
+
+// Il promemoria serale: il job manda {"title": ..., "body": ...}, qui diventa una notifica.
+// Il browser sveglia il service worker anche se daylog è chiuso
+self.addEventListener("push", (event) => {
+  const { title, body } = event.data.json();
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: "/static/icons/icon-192.png",
+      // Con lo stesso tag una notifica nuova prende il posto della vecchia
+      tag: "promemoria"
+    })
+  );
+});
+
+// Un tocco sulla notifica apre "oggi": nella finestra di daylog già aperta, se c'è
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window" }).then(async ([finestra]) => {
+      if (!finestra) {
+        return self.clients.openWindow("/");
+      }
+      await finestra.focus();
+      return finestra.navigate("/");
+    })
+  );
 });

@@ -16,8 +16,8 @@ def main() -> int:
     """Il codice di uscita: con 1 Azure segna l'esecuzione come fallita."""
     logs.configure()
     settings = Settings()
-    if settings.vapid_private_key is None:
-        raise SystemExit("Manca DAYLOG_VAPID_PRIVATE_KEY")
+    if settings.vapid_private_key is None or settings.vapid_subject is None:
+        raise SystemExit("Servono DAYLOG_VAPID_PRIVATE_KEY e DAYLOG_VAPID_SUBJECT")
     # create_engine non si collega: la connessione parte solo alla prima query
     engine = create_engine(settings.database_url)
 
