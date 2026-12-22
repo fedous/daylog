@@ -26,12 +26,16 @@ resource "azurerm_monitor_diagnostic_setting" "logs" {
   }
 }
 
-# Un'esecuzione fallita di uno dei due job
+# Un'esecuzione fallita di uno dei job
 resource "azurerm_monitor_metric_alert" "job_failed" {
   for_each = {
     reminder = {
       job         = azurerm_container_app_job.reminder
       description = "Il promemoria serale è fallito: la notifica può non essere arrivata."
+    }
+    digest = {
+      job         = azurerm_container_app_job.digest
+      description = "La rassegna del mattino è fallita: può mancare la rassegna o la notifica."
     }
     migrate = {
       job         = azurerm_container_app_job.migrate

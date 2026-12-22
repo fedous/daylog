@@ -36,7 +36,7 @@ Il job `deploy`:
 - fa il login ad Azure con OIDC, senza segreti a lunga scadenza;
 - controlla che Easy Auth sia acceso;
 - lancia le migrazioni con il Container Apps Job `daylog-migrate` e ne aspetta l'esito;
-- aggiorna il job del promemoria `daylog-reminder`, poi l'app, e prova `/healthz`.
+- aggiorna i job a orario `daylog-reminder` e `daylog-digest`, poi l'app, e prova `/healthz`.
 
 I job `infra` e `deploy` usano l'environment `production` di GitHub, che accetta solo il ramo `main`.
 
@@ -82,7 +82,7 @@ uv run python -m daylog.digest            # solo se a Roma sono le 7, altrimenti
 uv run python -m daylog.digest --subito   # a qualsiasi ora
 ```
 
-Se la rassegna di oggi c'è già, non fa niente.
+Se la rassegna di oggi c'è già, non fa niente. In produzione è il job a orario `daylog-digest`.
 
 ### Chiavi per le notifiche
 
