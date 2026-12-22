@@ -2,7 +2,7 @@
 
 [![CD](https://github.com/fedous/daylog/actions/workflows/cd.yml/badge.svg)](https://github.com/fedous/daylog/actions/workflows/cd.yml)
 
-Tracker personale per la costanza: abitudini fisse da spuntare ogni giorno (con un valore opzionale, es. minuti) e una nota libera al giorno. Webapp installabile come PWA.
+Tracker personale per la costanza: abitudini fisse da spuntare ogni giorno (con un valore opzionale, es. minuti) e una nota libera al giorno. La mattina prepara una rassegna con i titoli nuovi delle fonti scelte. Webapp installabile come PWA.
 
 Stack: Python con FastAPI, Jinja2 e HTMX, PostgreSQL. Si gestisce con uv.
 
@@ -67,13 +67,26 @@ jq 'select(.status >= 500)' log.txt   # solo gli errori del server
 
 ### Promemoria serale
 
-Dalla pagina Abitudini si attiva una notifica push con le abitudini di oggi ancora da fare. La manda un comando a parte, che in produzione gira come Container Apps Job a orario:
+Dalla pagina Abitudini si attivano le notifiche push. La sera ne arriva una con le abitudini di oggi ancora da fare. La manda un comando a parte, che in produzione gira come Container Apps Job a orario:
 
 ```bash
 uv run python -m daylog.reminders   # manda solo se a Roma sono le 21, altrimenti esce subito
 ```
 
-Serve una coppia di chiavi VAPID, la stessa per l'app (la pubblica) e per il comando (la privata). Per crearla:
+### Rassegna del mattino
+
+Dalla pagina Fonti si aggiungono siti e canali YouTube, divisi per argomento: basta l'indirizzo del sito, il feed RSS lo trova daylog. Un secondo comando legge i titoli delle ultime 24 ore, ne salva al massimo 5 per argomento e manda una notifica:
+
+```bash
+uv run python -m daylog.digest            # solo se a Roma sono le 7, altrimenti esce subito
+uv run python -m daylog.digest --subito   # a qualsiasi ora
+```
+
+Se la rassegna di oggi c'è già, non fa niente.
+
+### Chiavi per le notifiche
+
+Serve una coppia di chiavi VAPID, la stessa per l'app (la pubblica) e per i due comandi (la privata). Per crearla:
 
 ```bash
 uv run python - <<'EOF'
@@ -113,9 +126,9 @@ Variabili d'ambiente, anche da un file `.env` (non va nella repo). I default son
 | `DATABASE_URL` | il Postgres di `compose.yaml` | connessione al database |
 | `DAYLOG_USER_EMAIL` | `io@example.com` | l'utente unico, cercato o creato all'avvio, e l'unico ammesso dal login |
 | `DAYLOG_EDIT_WINDOW_DAYS` | `7` | fino a quanti giorni fa si cambiano spunte e note |
-| `DAYLOG_VAPID_PUBLIC_KEY` | nessuno | chiave pubblica VAPID: senza, la pagina non propone il promemoria |
-| `DAYLOG_VAPID_PRIVATE_KEY` | nessuno | chiave privata VAPID, un segreto: serve solo al comando del promemoria |
-| `DAYLOG_VAPID_SUBJECT` | nessuno | contatto per i servizi push, serve al comando del promemoria: `mailto:` o un URL senza percorso (`https://esempio.it`) |
+| `DAYLOG_VAPID_PUBLIC_KEY` | nessuno | chiave pubblica VAPID: senza, la pagina non propone le notifiche |
+| `DAYLOG_VAPID_PRIVATE_KEY` | nessuno | chiave privata VAPID, un segreto: serve solo ai comandi che mandano le notifiche |
+| `DAYLOG_VAPID_SUBJECT` | nessuno | contatto per i servizi push, serve ai comandi che mandano le notifiche: `mailto:` o un URL senza percorso (`https://esempio.it`) |
 | `DAYLOG_DEV_LOGIN` | `false` | solo in locale: senza Easy Auth si entra come `DAYLOG_USER_EMAIL`. Dentro Container Apps (dove c'è `CONTAINER_APP_NAME`) l'app non parte |
 
 ## Licenza

@@ -24,7 +24,6 @@ def run(
     now: datetime,
 ) -> bool:
     """Manda il promemoria di oggi a tutti i browser iscritti. False se un invio è fallito."""
-    sent = gone = failed = 0
     if not is_reminder_time(now):
         logger.info("non è l'ora del promemoria")
         return True
@@ -34,15 +33,4 @@ def run(
         if reminder is None:
             logger.info("nessuna abitudine mancante: niente promemoria")
             return True
-        for subscription in push.list_subscriptions(session, user.id):
-            try:
-                push.send(subscription, asdict(reminder), vapid, ttl=TTL_SECONDS)
-                sent += 1
-            except push.SubscriptionGone:
-                push.unsubscribe(session, user.id, subscription.endpoint)
-                gone += 1
-            except push.PushFailed as exc:
-                logger.error("notifica non inviata", extra={"reason": str(exc)})
-                failed += 1
-    logger.info("promemoria inviato", extra={"sent": sent, "gone": gone, "failed": failed})
-    return failed == 0
+        return push.send_to_all(session, user.id, asdict(reminder), vapid, ttl=TTL_SECONDS)

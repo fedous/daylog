@@ -1,8 +1,8 @@
-// Il pulsante del promemoria serale: iscrive questo browser alle notifiche push, o lo toglie.
+// Il pulsante delle notifiche: iscrive questo browser alle notifiche push, o lo toglie.
 // L'iscrizione la fa il browser con il suo servizio push (Chrome con Google); a daylog ne mandiamo
-// una copia, perché il job della sera sappia dove scrivere.
+// una copia, perché i job della mattina e della sera sappiano dove scrivere.
 (async () => {
-  const sezione = document.getElementById("promemoria");
+  const sezione = document.getElementById("notifiche");
   const pulsante = sezione.querySelector("button");
   const stato = sezione.querySelector("[role=status]");
 
@@ -50,14 +50,14 @@
       throw errore;
     }
     iscrizione = nuova;
-    stato.textContent = "Promemoria attivo.";
+    stato.textContent = "Notifiche attive.";
   }
 
   async function disattiva() {
     await manda("DELETE", { endpoint: iscrizione.endpoint });
     await iscrizione.unsubscribe();
     iscrizione = null;
-    stato.textContent = "Promemoria disattivato.";
+    stato.textContent = "Notifiche disattivate.";
   }
 
   pulsante.addEventListener("click", async () => {

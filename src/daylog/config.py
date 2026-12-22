@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     # Solo in locale, dove Easy Auth non c'è: senza intestazione si entra come user_email (ADR-0011)
     dev_login: bool = False
     # Le chiavi VAPID con cui daylog si presenta ai servizi push (ADR-0012). La pubblica la usa la
-    # pagina per iscrivere il browser, la privata serve solo al job del promemoria.
+    # pagina per iscrivere il browser, la privata serve solo ai job.
     # subject è un contatto per chi gestisce il servizio push: mailto: o un URL senza percorso
     # (py_vapid rifiuta https://esempio.it/pagina)
     vapid_public_key: str | None = None

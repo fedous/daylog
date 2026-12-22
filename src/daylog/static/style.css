@@ -1,6 +1,12 @@
 /* Il layout di daylog, sopra Pico classless (ADR-0009).
    Niente classi nei template: i selettori seguono la struttura delle pagine. */
 
+/* Cinque voci di menu stanno su una riga anche in 360 px; se non bastano, vanno a capo */
+body > header > nav {
+  --pico-nav-element-spacing-horizontal: 0.3rem;
+  flex-wrap: wrap;
+}
+
 /* Le liste di daylog sono righe, non elenchi puntati */
 main ul {
   padding: 0;
