@@ -87,3 +87,15 @@ class DayNote(Timestamps, Base):
     user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id"), primary_key=True)
     day: Mapped[date] = mapped_column(primary_key=True)
     text: Mapped[str]
+
+
+class PushSubscription(Timestamps, Base):
+    """Un browser iscritto alle notifiche push: dove mandarle e le chiavi per cifrarle."""
+
+    __tablename__ = "push_subscriptions"
+
+    # L'indirizzo che il servizio push dà a questo browser: è già unico, quindi fa da chiave
+    endpoint: Mapped[str] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id"))
+    p256dh: Mapped[str]
+    auth: Mapped[str]
