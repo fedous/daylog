@@ -20,3 +20,12 @@ __pycache__/
 .ruff_cache/
 .coverage
 htmlcov/
+
+# Terraform: lo stato può contenere segreti in chiaro e sta su Azure, non qui.
+# .terraform.lock.hcl invece si versiona: fissa le versioni dei provider
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+.terraform/
+crash.log

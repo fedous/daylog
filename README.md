@@ -26,14 +26,33 @@ uv run ruff check && uv run ruff format # lint e formattazione
 
 La CI (`.github/workflows/ci.yml`) rifà gli stessi controlli a ogni pull request: `ruff check`, `ruff format --check` e `pytest`, con Postgres in un container come in locale.
 
-A ogni push su `main` la CD (`.github/workflows/cd.yml`) richiama la CI e, con lint e test verdi, pubblica l'app su Azure Container Apps:
+A ogni push su `main` la CD (`.github/workflows/cd.yml`) fa tre passi, ognuno solo se il precedente è riuscito:
+1. **`ci`**: gli stessi lint e test;
+2. **`infra`**: applica `infra/` con Terraform, e si ferma se il piano cancella o ricrea qualcosa;
+3. **`deploy`**: pubblica l'app su Azure Container Apps.
+
+Il job `deploy`:
 - costruisce l'immagine e la pubblica su `ghcr.io/fedous/daylog`, con il tag uguale allo SHA del commit;
 - fa il login ad Azure con OIDC, senza segreti a lunga scadenza;
 - controlla che Easy Auth sia acceso;
 - lancia le migrazioni con il Container Apps Job `daylog-migrate` e ne aspetta l'esito;
 - aggiorna il job del promemoria `daylog-reminder`, poi l'app, e prova `/healthz`.
 
-Il job `deploy` usa l'environment `production` di GitHub, che accetta solo il ramo `main`.
+I job `infra` e `deploy` usano l'environment `production` di GitHub, che accetta solo il ramo `main`.
+
+### Infrastruttura
+
+`infra/` descrive con Terraform le risorse Azure di daylog: ambiente, app, job e Easy Auth. La applica la CD. Per vedere le differenze dal PC:
+
+```bash
+cd infra
+export ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv)
+export TF_VAR_user_email=<l'utente ammesso>
+terraform init
+terraform plan
+```
+
+Prima devono già esistere, creati a parte: il gruppo di risorse `daylog`, lo Storage Account con lo stato e l'identità della CD con i suoi ruoli. I segreti non stanno nel codice: i valori si impostano con `az containerapp secret set` (per i job `az containerapp job secret set`), e Terraform li ignora. Anche il tag dell'immagine lo cambia la CD, dopo le migrazioni.
 
 ### Log
 
