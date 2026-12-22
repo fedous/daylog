@@ -50,9 +50,10 @@ resource "azurerm_monitor_metric_alert" "job_failed" {
   criteria {
     metric_namespace = "Microsoft.App/jobs"
     metric_name      = "Executions"
-    aggregation      = "Maximum"
-    operator         = "GreaterThan"
-    threshold        = 0
+    # Total e non Maximum: con Maximum la regola non è mai scattata, provato con un job che fallisce
+    aggregation = "Total"
+    operator    = "GreaterThan"
+    threshold   = 0
 
     dimension {
       name     = "state"

@@ -6,10 +6,12 @@
 resource "azurerm_container_app_custom_domain" "daylog" {
   name             = "daylog.fedous.com"
   container_app_id = azurerm_container_app.daylog.id
-  # Azure collega il certificato da solo, quando è pronto
+  # Non basta a collegare il certificato: la prima volta, quando è pronto, si fa a mano con
+  # az containerapp hostname bind -n daylog -g daylog --environment daylog-env \
+  #   --hostname daylog.fedous.com --certificate daylog-fedous-com
   certificate_binding_type = "Auto"
 
-  # Li aggiorna Azure dopo il collegamento: senza ignore_changes il dominio verrebbe ricreato
+  # Cambiano con il collegamento: senza ignore_changes il dominio verrebbe ricreato
   lifecycle {
     ignore_changes = [certificate_binding_type, container_app_environment_certificate_id]
   }
