@@ -1,6 +1,6 @@
 # daylog
 
-[![CI](https://github.com/fedous/daylog/actions/workflows/ci.yml/badge.svg)](https://github.com/fedous/daylog/actions/workflows/ci.yml)
+[![CD](https://github.com/fedous/daylog/actions/workflows/cd.yml/badge.svg)](https://github.com/fedous/daylog/actions/workflows/cd.yml)
 
 Tracker personale per la costanza: abitudini fisse da spuntare ogni giorno (con un valore opzionale, es. minuti) e una nota libera al giorno. Webapp installabile come PWA.
 
@@ -24,16 +24,16 @@ uv run pytest                           # test
 uv run ruff check && uv run ruff format # lint e formattazione
 ```
 
-La CI (`.github/workflows/ci.yml`) rifà gli stessi controlli a ogni push e pull request: `ruff check`, `ruff format --check` e `pytest`, con Postgres in un container come in locale.
+La CI (`.github/workflows/ci.yml`) rifà gli stessi controlli a ogni pull request: `ruff check`, `ruff format --check` e `pytest`, con Postgres in un container come in locale.
 
-A ogni push su `main`, con lint e test verdi, il job `deploy` della stessa CI pubblica l'app su Azure Container Apps:
+A ogni push su `main` la CD (`.github/workflows/cd.yml`) richiama la CI e, con lint e test verdi, pubblica l'app su Azure Container Apps:
 - costruisce l'immagine e la pubblica su `ghcr.io/fedous/daylog`, con il tag uguale allo SHA del commit;
 - fa il login ad Azure con OIDC, senza segreti a lunga scadenza;
 - controlla che Easy Auth sia acceso;
 - lancia le migrazioni con il Container Apps Job `daylog-migrate` e ne aspetta l'esito;
 - aggiorna l'app e prova `/healthz`.
 
-Il job usa l'environment `production` di GitHub, che accetta solo il ramo `main`.
+Il job `deploy` usa l'environment `production` di GitHub, che accetta solo il ramo `main`.
 
 ### Log
 

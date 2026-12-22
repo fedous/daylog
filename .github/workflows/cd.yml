@@ -1,0 +1,96 @@
+# Deploy su Azure Container Apps (ADR-0010) a ogni push su main, cioè al merge di una pull request
+name: CD
+
+on:
+  push:
+    branches: [main]
+
+# Di base il token può solo leggere la repo: i permessi in più li ha solo il job deploy
+permissions:
+  contents: read
+
+# Un deploy alla volta, senza annullare quello in corso: interrotto tra migrazioni e app
+# lascerebbe le cose a metà
+concurrency:
+  group: cd
+  cancel-in-progress: false
+
+jobs:
+  # I job lint e test di ci.yml, sul commit appena arrivato su main
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  # Solo dopo lint e test verdi
+  deploy:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # L'environment accetta solo il ramo main, e dà al token OIDC il sub che Azure si aspetta:
+    # repo:fedous/daylog:environment:production (credenziale federata dell'identità daylog-github)
+    environment: production
+    permissions:
+      contents: read
+      packages: write  # push su ghcr.io con il GITHUB_TOKEN
+      id-token: write  # token OIDC per il login ad Azure, senza segreti a lunga scadenza
+    env:
+      IMAGE: ghcr.io/fedous/daylog:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Immagine su ghcr.io (tag = SHA del commit, mai latest)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build -t "$IMAGE" \
+            --label org.opencontainers.image.source=https://github.com/${{ github.repository }} \
+            --label org.opencontainers.image.revision=${{ github.sha }} .
+          docker push "$IMAGE"
+
+      - name: Login ad Azure con OIDC
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # Senza Easy Auth le intestazioni X-MS-CLIENT-PRINCIPAL potrebbero arrivare dal client (ADR-0011)
+      - name: Easy Auth deve essere acceso
+        run: |
+          attivo=$(az containerapp auth show -g daylog -n daylog --query platform.enabled -o tsv)
+          if [ "$attivo" != "true" ]; then
+            echo "::error::Easy Auth non è attivo sull'app daylog: deploy fermato"
+            exit 1
+          fi
+
+      - name: Migrazioni con il job daylog-migrate
+        run: |
+          az containerapp job update -g daylog -n daylog-migrate --image "$IMAGE" -o none
+          esecuzione=$(az containerapp job start -g daylog -n daylog-migrate --query name -o tsv)
+          echo "Esecuzione: $esecuzione"
+          for _ in $(seq 1 60); do
+            stato=$(az containerapp job execution show -g daylog -n daylog-migrate \
+              --job-execution-name "$esecuzione" --query properties.status -o tsv)
+            echo "Stato: $stato"
+            case "$stato" in
+              Succeeded) exit 0 ;;
+              Failed|Stopped|Degraded)
+                echo "::error::Migrazioni fallite ($stato): l'app non viene aggiornata"
+                exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "::error::Migrazioni ancora in corso dopo 10 minuti"
+          exit 1
+
+      - name: Nuova immagine per l'app
+        run: az containerapp update -g daylog -n daylog --image "$IMAGE" -o none
+
+      # La replica può partire da zero: qualche tentativo, poi errore
+      - name: Prova su /healthz
+        run: |
+          fqdn=$(az containerapp show -g daylog -n daylog --query properties.configuration.ingress.fqdn -o tsv)
+          curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors \
+            --max-time 60 "https://$fqdn/healthz"
