@@ -1,4 +1,4 @@
-"""Log in JSON su stdout, una riga per evento (ADR-0004).
+"""Log in JSON su stdout, una riga per evento (ADR-DAY-002).
 
 Chi fa girare l'app (la piattaforma, docker) raccoglie stdout: ogni riga è un oggetto JSON
 con campi che si possono filtrare, es. `jq 'select(.status >= 500)'`.

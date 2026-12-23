@@ -1,4 +1,4 @@
-"""L'endpoint delle probe di Container Apps (ADR-0010): leggero, senza database."""
+"""L'endpoint delle probe di Container Apps (ADR-DAY-007): leggero, senza database."""
 
 from fastapi.testclient import TestClient
 

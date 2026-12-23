@@ -1,4 +1,4 @@
-"""Il promemoria serale (ADR-0012): cosa dice, a che ora parte e a chi arriva."""
+"""Il promemoria serale (ADR-DAY-009): cosa dice, a che ora parte e a chi arriva."""
 
 from datetime import UTC, datetime
 

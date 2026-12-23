@@ -1,4 +1,4 @@
-"""Il giro completo del job del promemoria serale, con un servizio push locale (ADR-0012)."""
+"""Il giro completo del job del promemoria serale, con un servizio push locale (ADR-DAY-009)."""
 
 from contextlib import nullcontext
 from datetime import UTC, datetime

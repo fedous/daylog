@@ -1,4 +1,4 @@
-"""L'intestazione che Easy Auth di Container Apps aggiunge alle richieste autenticate (ADR-0011).
+"""L'intestazione che Easy Auth di Container Apps aggiunge alle richieste autenticate (ADR-DAY-008).
 
 X-MS-CLIENT-PRINCIPAL è un JSON in base64 con i claim dell'utente:
 https://learn.microsoft.com/azure/app-service/configure-authentication-user-identities

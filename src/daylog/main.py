@@ -34,7 +34,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         user_id, user_email = user.id, user.email
     app.state.engine = engine
     app.state.user_id = user_id
-    # L'allowlist (ADR-0011): l'email già normalizzata da get_or_create
+    # L'allowlist (ADR-DAY-008): l'email già normalizzata da get_or_create
     app.state.user_email = user_email
     app.state.edit_window_days = settings.edit_window_days
     app.state.dev_login = settings.dev_login

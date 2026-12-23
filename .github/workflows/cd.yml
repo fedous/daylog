@@ -1,4 +1,4 @@
-# Deploy su Azure Container Apps (ADR-0010) a ogni push su main, cioè al merge di una pull request
+# Deploy su Azure Container Apps (ADR-DAY-007) a ogni push su main, cioè al merge di una pull request
 name: CD
 
 on:
@@ -102,7 +102,7 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      # Senza Easy Auth le intestazioni X-MS-CLIENT-PRINCIPAL potrebbero arrivare dal client (ADR-0011)
+      # Senza Easy Auth le intestazioni X-MS-CLIENT-PRINCIPAL potrebbero arrivare dal client (ADR-DAY-008)
       - name: Easy Auth deve essere acceso
         run: |
           attivo=$(az containerapp auth show -g daylog -n daylog --query platform.enabled -o tsv)

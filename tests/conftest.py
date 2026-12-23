@@ -124,7 +124,7 @@ def client(sessione: Session, io: User, oggi: date, finestra: EditWindow) -> Tes
     app.state.user_email = io.email
     app.state.dev_login = False
     app.state.vapid_public_key = None
-    # Ogni richiesta arriva come se Easy Auth avesse autenticato l'utente dei test (ADR-0011)
+    # Ogni richiesta arriva come se Easy Auth avesse autenticato l'utente dei test (ADR-DAY-008)
     yield TestClient(app, headers={INTESTAZIONE: principal(io.email)})
     app.dependency_overrides.clear()
     del app.state.user_id

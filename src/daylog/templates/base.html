@@ -23,7 +23,7 @@
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js");
     }
-    // Sessione di Easy Auth scaduta (ADR-0011): il redirect verso Google non si segue da una
+    // Sessione di Easy Auth scaduta (ADR-DAY-008): il redirect verso Google non si segue da una
     // richiesta HTMX, che finisce in errore. Ricaricare la pagina fa partire il login; senza rete
     // il service worker mostra /offline.
     document.addEventListener("htmx:sendError", () => location.reload());

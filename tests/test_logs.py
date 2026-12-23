@@ -1,4 +1,4 @@
-"""I log in JSON: una riga per evento, con campi che un programma sa leggere (ADR-0004)."""
+"""I log in JSON: una riga per evento, con campi che un programma sa leggere (ADR-DAY-002)."""
 
 import io
 import json

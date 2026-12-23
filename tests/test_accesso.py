@@ -1,4 +1,4 @@
-"""L'allowlist (ADR-0011): le pagine private rispondono solo all'utente autenticato da Easy Auth.
+"""L'allowlist (ADR-DAY-008): le pagine private rispondono solo all'utente autenticato da Easy Auth.
 
 La fixture client manda già l'intestazione dell'utente dei test: qui la si toglie o la si cambia.
 """

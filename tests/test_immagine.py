@@ -1,4 +1,4 @@
-"""L'immagine Docker di daylog, provata da fuori come la userà Container Apps (ADR-0010).
+"""L'immagine Docker di daylog, provata da fuori come la userà Container Apps (ADR-DAY-007).
 
 Lenti (la prima build richiede circa un minuto): per saltarli, uv run pytest -m "not immagine".
 """
@@ -107,7 +107,7 @@ def test_l_app_risponde_dal_container(rete, postgres, immagine):
     with app:
         base = f"http://{app.get_container_host_ip()}:{app.get_exposed_port(8000)}"
         sonda = httpx.get(f"{base}/healthz")
-        # L'intestazione che su Azure aggiunge Easy Auth, davanti al container (ADR-0011)
+        # L'intestazione che su Azure aggiunge Easy Auth, davanti al container (ADR-DAY-008)
         oggi = httpx.get(f"{base}/", headers={INTESTAZIONE: principal("io@example.com")})
         stile = httpx.get(f"{base}/static/style.css")
 
