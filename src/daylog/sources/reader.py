@@ -78,7 +78,7 @@ def _from_sitemap(
 def _from_entry(entry: feedparser.FeedParserDict) -> Headline | None:
     """None se la voce non serve: incompleta, con un link che non è una pagina web, o uno Short."""
     title = plain_text(entry.get("title", ""))
-    url = entry.get("link", "")
+    url = _article_url(entry)
     published = entry.get("published_parsed")
     if not published and "updated_parsed" in entry:
         published = entry.updated_parsed
@@ -87,6 +87,18 @@ def _from_entry(entry: feedparser.FeedParserDict) -> Headline | None:
     if url.startswith(YOUTUBE_SHORTS):
         return None
     return Headline(title, url, datetime.fromtimestamp(timegm(published), UTC))
+
+
+def _article_url(entry: feedparser.FeedParserDict) -> str:
+    """Il link alla pagina dell'articolo.
+
+    entry.link da solo non basta: se un allegato ha l'indirizzo dentro il tag invece che in href
+    (es. le immagini di DDay), feedparser ci mette quello.
+    """
+    for link in entry.get("links", []):
+        if link.get("rel") == "alternate" and link.get("type") == "text/html" and link.get("href"):
+            return link["href"]
+    return entry.get("link", "")
 
 
 def plain_text(markup: str) -> str:

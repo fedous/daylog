@@ -69,6 +69,23 @@ def test_legge_i_titoli_di_un_feed_atom(siti):
     ]
 
 
+def test_il_link_e_quello_dell_articolo_e_non_dell_immagine_allegata(siti):
+    # Come nel feed di DDay: l'allegato ha l'indirizzo dentro il tag invece che in href
+    url = siti.pubblica(
+        "/feed",
+        """<feed xmlns="http://www.w3.org/2005/Atom"><title>Tecnologia Finta</title>
+          <entry>
+            <title>Il vetro che produce energia</title>
+            <link rel="alternate" type="text/html" href="https://example.com/vetro"/>
+            <link rel="enclosure" type="image/jpeg">https://example.com/vetro.jpg</link>
+            <published>2026-12-22T05:00:00Z</published>
+          </entry>
+        </feed>""",
+    )
+
+    assert [h.url for h in leggi(url)] == ["https://example.com/vetro"]
+
+
 def rss(*voci: tuple[str, str, str]) -> str:
     """Un feed RSS con le voci (titolo, link, data) nell'ordine dato."""
     corpo = "".join(
