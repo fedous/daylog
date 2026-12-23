@@ -1,4 +1,4 @@
-"""Il promemoria serale: le abitudini di oggi ancora senza spunta (ADR-0012)."""
+"""Il promemoria serale: le abitudini di oggi ancora senza spunta (ADR-DAY-009)."""
 
 from daylog.reminders.job import run
 from daylog.reminders.schedule import is_reminder_time

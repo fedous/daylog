@@ -1,4 +1,4 @@
-"""I vincoli dell'ADR-0008 che fa rispettare Postgres, qualunque sia il codice che scrive."""
+"""I vincoli dell'ADR-DAY-005 che fa rispettare Postgres, qualunque sia il codice che scrive."""
 
 from datetime import UTC, date, datetime
 

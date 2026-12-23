@@ -1,4 +1,5 @@
-"""Chi sta facendo la richiesta: l'utente che Easy Auth di Container Apps ha autenticato (ADR-0011).
+"""Chi sta facendo la richiesta: l'utente che Easy Auth di Container Apps ha autenticato
+(ADR-DAY-008).
 
 Easy Auth fa il login con Google prima che la richiesta arrivi all'app, e passa l'utente
 nell'intestazione X-MS-CLIENT-PRINCIPAL. L'app controlla che sia l'utente ammesso.

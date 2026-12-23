@@ -1,4 +1,4 @@
-"""Il comando del Container Apps Job: python -m daylog.digest (ADR-0014)."""
+"""Il comando del Container Apps Job: python -m daylog.digest (ADR-DAY-010)."""
 
 import argparse
 import sys

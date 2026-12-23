@@ -18,14 +18,15 @@ class Settings(BaseSettings):
         default="postgresql+psycopg://daylog:daylog@127.0.0.1:5432/daylog",
         validation_alias="DATABASE_URL",
     )
-    # In fase 2 l'utente è uno solo, cercato o creato all'avvio (ADR-0008)
+    # In fase 2 l'utente è uno solo, cercato o creato all'avvio (ADR-DAY-005)
     user_email: str = "io@example.com"
     # Fino a quanti giorni fa si cambiano spunte e note
     edit_window_days: int = Field(default=7, ge=0)
-    # Solo in locale, dove Easy Auth non c'è: senza intestazione si entra come user_email (ADR-0011)
+    # Solo in locale, dove Easy Auth non c'è: senza intestazione si entra come user_email
+    # (ADR-DAY-008)
     dev_login: bool = False
-    # Le chiavi VAPID con cui daylog si presenta ai servizi push (ADR-0012). La pubblica la usa la
-    # pagina per iscrivere il browser, la privata serve solo ai job.
+    # Le chiavi VAPID con cui daylog si presenta ai servizi push (ADR-DAY-009). La pubblica la usa
+    # la pagina per iscrivere il browser, la privata serve solo ai job.
     # subject è un contatto per chi gestisce il servizio push: mailto: o un URL senza percorso
     # (py_vapid rifiuta https://esempio.it/pagina)
     vapid_public_key: str | None = None

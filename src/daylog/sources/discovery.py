@@ -20,7 +20,7 @@ class FoundSource:
     url: str
 
 
-# I siti che non danno il feed ai programmi, ma pubblicano una sitemap degli articoli (ADR-0014)
+# I siti che non danno il feed ai programmi, ma pubblicano una sitemap degli articoli (ADR-DAY-010)
 WITHOUT_FEED = {
     "ilpost.it": FoundSource("Il Post", "https://www.ilpost.it/sitemaps/sitemap-posts-index.xml")
 }

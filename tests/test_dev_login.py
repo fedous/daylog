@@ -1,4 +1,4 @@
-"""La modalità di sviluppo (ADR-0011): in locale Easy Auth non c'è, e senza intestazione si entra
+"""La modalità di sviluppo (ADR-DAY-008): in locale Easy Auth non c'è, e senza intestazione si entra
 come DAYLOG_USER_EMAIL. Solo se la si accende, e mai dentro Container Apps.
 
 Qui l'app parte con il lifespan vero, su un database nuovo: il lifespan fa commit dell'utente.

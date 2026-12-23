@@ -1,4 +1,4 @@
-"""Il comando del Container Apps Job: python -m daylog.reminders (ADR-0012)."""
+"""Il comando del Container Apps Job: python -m daylog.reminders (ADR-DAY-009)."""
 
 import sys
 

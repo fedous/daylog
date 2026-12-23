@@ -1,4 +1,4 @@
-"""Il giro completo del job della rassegna, con un servizio push locale (ADR-0014)."""
+"""Il giro completo del job della rassegna, con un servizio push locale (ADR-DAY-010)."""
 
 from contextlib import nullcontext
 from datetime import UTC, date, datetime, timedelta

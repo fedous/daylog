@@ -1,4 +1,4 @@
-/* Il layout di daylog, sopra Pico classless (ADR-0009).
+/* Il layout di daylog, sopra Pico classless (ADR-DAY-006).
    Niente classi nei template: i selettori seguono la struttura delle pagine. */
 
 /* Cinque voci di menu stanno su una riga anche in 360 px; se non bastano, vanno a capo */
