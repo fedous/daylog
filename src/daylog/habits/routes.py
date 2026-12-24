@@ -19,13 +19,21 @@ def back_to_list() -> RedirectResponse:
 
 
 def render_page(
-    request: Request, session: Session, user_id: int, error: str | None = None
+    request: Request,
+    session: Session,
+    user_id: int,
+    error: str | None = None,
+    open_habit: int | None = None,
 ) -> HTMLResponse:
-    """L'elenco delle abitudini; con un errore, lo stato è 422 e il messaggio sta sopra il form."""
+    """L'elenco delle abitudini; con un errore, lo stato è 422 e il messaggio sta in cima.
+
+    open_habit: l'abitudine con la riga aperta, perché è quella su cui si sta lavorando.
+    """
     context = {
         "active": habits.list_habits(session, user_id),
         "archived": habits.list_habits(session, user_id, archived=True),
         "error": error,
+        "open_habit": open_habit,
     }
     status_code = 422 if error else 200
     return templates.TemplateResponse(request, "habits.html", context, status_code=status_code)
@@ -43,8 +51,8 @@ def name_error(error: Exception) -> str:
 
 
 @router.get("", response_class=HTMLResponse)
-def habits_page(request: Request, session: SessionDep, user_id: UserIdDep):
-    return render_page(request, session, user_id)
+def habits_page(request: Request, session: SessionDep, user_id: UserIdDep, open: int | None = None):
+    return render_page(request, session, user_id, open_habit=open)
 
 
 @router.post("")
@@ -56,6 +64,8 @@ def create(
     kind: Annotated[Literal["boolean", "quantity"], Form()],
     unit: Annotated[str | None, Form()] = None,
 ):
+    # Il form nasconde l'unità di un'abitudine sì/no, ma il browser manda anche i campi nascosti
+    unit = unit if kind == "quantity" else None
     try:
         habits.create_habit(session, user_id, name, kind, unit)
     except NAME_ERRORS as e:
@@ -75,7 +85,7 @@ def update(
     try:
         habits.update_habit(session, user_id, habit_id, name=name, unit=unit)
     except NAME_ERRORS as e:
-        return render_page(request, session, user_id, name_error(e))
+        return render_page(request, session, user_id, name_error(e), open_habit=habit_id)
     return back_to_list()
 
 
@@ -90,7 +100,8 @@ def restore(request: Request, session: SessionDep, user_id: UserIdDep, habit_id:
     try:
         habits.restore(session, user_id, habit_id)
     except habits.DuplicateHabitName as e:
-        return render_page(request, session, user_id, name_error(e))
+        # Niente form da correggere: open_habit è archiviata, e il form in cima resta chiuso
+        return render_page(request, session, user_id, name_error(e), open_habit=habit_id)
     return back_to_list()
 
 
@@ -102,4 +113,5 @@ def move(
     direction: Annotated[habits.Direction, Form()],
 ):
     habits.move(session, user_id, habit_id, direction)
-    return back_to_list()
+    # Resta aperta, per spostarla ancora
+    return RedirectResponse(f"/habits?open={habit_id}#abitudine-{habit_id}", status_code=303)

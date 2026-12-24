@@ -3,6 +3,7 @@
 from functools import partial
 
 import pytest
+from pannelli import pannelli
 from siti_finti import SitiFinti
 
 from daylog import sources
@@ -129,6 +130,29 @@ def test_una_fonte_si_spegne_e_si_riaccende(client, sessione, io, fonte):
     pagina = client.post(f"/sources/{fonte.id}/active", data={"active": "true"}).text
     assert "Spegni" in pagina
     assert sources.list_sources(sessione, io.id, active_only=True) == [fonte]
+
+
+def test_ogni_fonte_e_una_riga_chiusa_che_dice_se_e_spenta(client, sessione, io, fonte):
+    spenta = sources.add(sessione, io.id, "Vecchia", "https://example.com/vecchia", "Motori")
+    sources.set_active(sessione, io.id, spenta.id, False)
+
+    assert pannelli(client.get("/sources").text) == {
+        "Aggiungi una fonte": False,
+        "DTM - Storie": False,
+        "Vecchia spenta": False,
+    }
+
+
+def test_senza_fonti_il_form_per_aggiungerne_una_e_gia_aperto(client):
+    assert pannelli(client.get("/sources").text) == {"Aggiungi una fonte": True}
+
+
+def test_con_un_errore_si_apre_il_form_da_correggere(client, siti, fonte):
+    aggiunta = client.post("/sources", data={"url": siti.url("/spento"), "topic": "Varie"})
+    modifica = client.post(f"/sources/{fonte.id}", data={"name": " ", "topic": "x"})
+
+    assert pannelli(aggiunta.text) == {"Aggiungi una fonte": True, "DTM - Storie": False}
+    assert pannelli(modifica.text) == {"Aggiungi una fonte": False, "DTM - Storie": True}
 
 
 def test_una_fonte_eliminata_sparisce_con_il_suo_argomento(client, fonte):

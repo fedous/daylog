@@ -33,6 +33,15 @@ def test_lo_storico_mostra_la_serie_in_corso_e_il_record(client, sessione, io, o
     assert risposta.status_code == 200
     assert "serie in corso 2 giorni" in risposta.text
     assert "record 5 giorni" in risposta.text
+    # Quanto manca al record, a colpo d'occhio
+    assert '<progress value="2" max="5"' in risposta.text
+
+
+def test_senza_spunte_la_barra_del_record_e_vuota(client, sessione, io):
+    habits.create_habit(sessione, io.id, "Meditare", "boolean")
+
+    # max="0" non è valido: il browser lo leggerebbe come 1
+    assert '<progress value="0" max="1"' in client.get("/history").text
 
 
 def test_lo_storico_segue_l_ordine_delle_abitudini_attive(client, sessione, io):
@@ -53,8 +62,8 @@ def test_un_giorno_solo_si_scrive_al_singolare(client, sessione, io, oggi, fines
 
     pagina = client.get("/history").text
 
-    assert "serie in corso 1 giorno ·" in pagina
-    assert "record 1 giorno" in pagina
+    assert "serie in corso 1 giorno<" in pagina
+    assert "record 1 giorno<" in pagina
 
 
 def test_senza_abitudini_lo_storico_dice_come_cominciare(client, sessione, io):

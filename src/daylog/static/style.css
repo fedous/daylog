@@ -61,6 +61,11 @@
   --pico-card-background-color: var(--dl-zone);
   --pico-card-box-shadow: none;
   --pico-del-color: var(--dl-error);
+  --pico-progress-background-color: var(--dl-empty);
+  --pico-progress-color: var(--dl-accent);
+  --pico-accordion-close-summary-color: var(--dl-ink);
+  --pico-accordion-open-summary-color: var(--dl-ink);
+  --pico-accordion-active-summary-color: var(--dl-ink);
 }
 
 /* --- La pagina: una colonna, il contenuto sopra e il menu fermo in basso --- */
@@ -486,7 +491,7 @@ main > fieldset > section textarea {
   line-height: 1.55;
   /* Cresce con il testo, dove il browser lo sa fare */
   field-sizing: content;
-  min-height: 7rem;
+  min-height: 5.5rem;
   resize: none;
 }
 
@@ -521,6 +526,11 @@ main > h2 {
 
 main > ul {
   margin: 0;
+}
+
+/* Notifiche, sotto le abitudini */
+main > section {
+  margin-top: 2.5rem;
 }
 
 main > ul + p {
@@ -564,42 +574,149 @@ main li > a[target="_blank"] > small {
   font-weight: 400;
 }
 
-/* --- Abitudini: il form del nome prende la riga, i pulsanti stanno sotto --- */
+/* --- Abitudini e Fonti: righe che si aprono al tocco --- */
 
-main li > form[role="group"] {
-  flex-basis: 100%;
+main details {
+  margin: 0;
 }
 
-/* Sposta, archivia, ripristina, togli: pulsanti secondari, meno in vista di "Salva" */
-main li > button,
-main li > form:not([role="group"]) button {
-  --pico-background-color: var(--pico-secondary-background);
-  --pico-border-color: var(--pico-secondary-border);
-  --pico-color: var(--pico-secondary-inverse);
-  padding: 0.4rem 0.9rem;
+/* Il modulo per aggiungere: in cima, con il suo sfondo */
+main > details {
+  margin-block: 1.25rem;
+  padding: 0 1rem;
+  border-radius: 0.5rem;
+  background: var(--dl-zone);
 }
 
-main li > button:is(:hover, :focus),
-main li > form:not([role="group"]) button:is(:hover, :focus) {
-  --pico-background-color: var(--pico-secondary-hover-background);
-  --pico-border-color: var(--pico-secondary-hover-border);
+main details > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 3.25rem;
+  margin: 0;
+  color: var(--dl-ink);
+  font-weight: 550;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
-/* --- Fonti: il nome è più lungo dell'argomento, quindi prende più spazio --- */
-
-/* Base 0: contano solo le proporzioni, non la larghezza piena che Pico dà ai campi */
-main li > form[role="group"]:has([name="topic"]) > [name="name"] {
-  flex: 3 1 0;
+main details[open] > summary {
+  margin: 0;
 }
 
-main li > form[role="group"]:has([name="topic"]) > [name="topic"] {
-  flex: 2 1 0;
-}
-
-main li > form[role="group"]:has([name="topic"]) > button {
+/* La freccia di Pico sta in ::after, a destra */
+main details > summary::after {
   flex: none;
+  margin-left: auto;
 }
 
-main li > form[role="group"]:has([name="topic"]) > :is(input, button) {
-  padding-inline: 0.6rem;
+main summary > small {
+  flex: none;
+  color: var(--dl-muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+main ul > li:has(> details) {
+  padding: 0;
+  scroll-margin-top: 1rem;
+}
+
+main li > details {
+  flex: 1;
+  min-width: 0;
+}
+
+main details > form,
+main li > details > footer {
+  padding-bottom: 1rem;
+}
+
+main details > form :is(input, select, button) {
+  margin-bottom: 0.75rem;
+}
+
+main details > form > button {
+  width: auto;
+  margin: 0;
+  padding: 0.6rem 1.25rem;
+  font-weight: 600;
+}
+
+main details > form > label {
+  color: var(--dl-muted);
+  font-size: 0.875rem;
+}
+
+main details > form > label > input {
+  color: var(--dl-ink);
+  font-size: 1rem;
+}
+
+/* L'unità serve solo a un'abitudine con un valore */
+main form:has(option[value="boolean"]:checked) > [name="unit"] {
+  display: none;
+}
+
+/* Le azioni sulla riga: quella che toglie la riga sta a destra, lontana dalle altre */
+main li > details > footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+main li > details > footer > form {
+  display: flex;
+  gap: 0.5rem;
+}
+
+main li > details > footer button,
+main li > form button {
+  --pico-background-color: var(--dl-zone);
+  --pico-border-color: var(--dl-zone);
+  --pico-color: var(--dl-ink);
+  width: auto;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0.4rem 1rem;
+}
+
+main li > details > footer button:is(:hover, :focus),
+main li > form button:is(:hover, :focus) {
+  --pico-background-color: var(--dl-line);
+  --pico-border-color: var(--dl-line);
+}
+
+main li > details > footer > form[action$="/delete"] button {
+  --pico-background-color: transparent;
+  --pico-border-color: var(--dl-error);
+  --pico-color: var(--dl-error);
+}
+
+/* --- Storico: la serie in corso, e quanto manca al record --- */
+
+main ul > li:has(> progress) {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 0.375rem 1rem;
+  padding: 1rem 0;
+}
+
+main li > strong {
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+main li > progress {
+  grid-column: 1 / -1;
+  height: 0.5rem;
+  margin: 0;
+}
+
+main li > progress + small {
+  grid-column: 1 / -1;
+  color: var(--dl-muted);
+  font-size: 0.875rem;
 }
