@@ -49,8 +49,10 @@ def test_un_titolo_apre_l_originale_in_un_altra_scheda_con_fonte_e_ora_di_roma(
     pagina = client.get("/digest").text
 
     link = f'<a href="https://example.com/{oggi}/Gara" target="_blank" rel="noopener noreferrer">'
-    assert link in pagina
-    assert "Fonte Motori · 06:30" in pagina
+    # Titolo, fonte e ora stanno tutti nel link: si tocca la riga intera
+    riga = pagina.split(link)[1].split("</a>")[0]
+    assert "Gara" in riga
+    assert "Fonte Motori · 06:30" in riga
 
 
 def test_un_titolo_non_diventa_html(client, oggi, rassegna):
@@ -83,7 +85,7 @@ def test_si_passa_da_una_rassegna_all_altra_saltando_i_giorni_senza(client, oggi
 
     pagina = client.get("/digest/2026-11-13").text
 
-    assert "13/11/2026" in pagina
+    assert "<h1>Venerdì 13 novembre</h1>" in pagina
     assert "Seconda" in pagina and "Prima" not in pagina and "Terza" not in pagina
     assert 'href="/digest/2026-11-10"' in pagina
     assert f'href="/digest/{oggi}"' in pagina
