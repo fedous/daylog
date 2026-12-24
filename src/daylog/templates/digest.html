@@ -31,4 +31,8 @@
       <p>Nessuna rassegna: <a href="/sources">aggiungi le tue fonti</a> e arriva la mattina alle 7.</p>
     {% endif %}
   {% endfor %}
+  {# Senza rassegna e senza fonti il link c'è già, nel messaggio qui sopra #}
+  {% if topics or has_sources %}
+    <p><a href="/sources">Modifica fonti</a></p>
+  {% endif %}
 {% endblock %}

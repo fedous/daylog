@@ -2,7 +2,7 @@
 
 [![CD](https://github.com/fedous/daylog/actions/workflows/cd.yml/badge.svg)](https://github.com/fedous/daylog/actions/workflows/cd.yml)
 
-Tracker personale per la costanza: abitudini fisse da spuntare ogni giorno (con un valore opzionale, es. minuti) e una nota libera al giorno. La mattina prepara una rassegna con i titoli nuovi delle fonti scelte. Webapp installabile come PWA.
+Tracker personale per la costanza: abitudini fisse da spuntare ogni giorno (con un valore opzionale, es. minuti) e un diario, una nota libera al giorno. La mattina prepara una rassegna con i titoli nuovi delle fonti scelte. Webapp installabile come PWA.
 
 Stack: Python con FastAPI, Jinja2 e HTMX, PostgreSQL. Si gestisce con uv.
 

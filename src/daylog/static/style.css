@@ -1,13 +1,144 @@
-/* Il layout di daylog, sopra Pico classless (ADR-DAY-006).
+/* L'aspetto di daylog, sopra Pico classless (ADR-DAY-006).
    Niente classi nei template: i selettori seguono la struttura delle pagine. */
 
-/* Cinque voci di menu stanno su una riga anche in 360 px; se non bastano, vanno a capo */
-body > header > nav {
-  --pico-nav-element-spacing-horizontal: 0.3rem;
-  flex-wrap: wrap;
+@font-face {
+  font-family: "Archivo";
+  src: url("/static/fonts/archivo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
 }
 
-/* Le liste di daylog sono righe, non elenchi puntati */
+/* --- Colori e carattere ---
+   I nostri nomi (--dl-*) hanno il valore chiaro e quello scuro nella stessa riga: vale quello del
+   tema del telefono, grazie a color-scheme. Pico li riceve nelle sue variabili.
+   :root:not(...) serve per pesare quanto i selettori con cui Pico definisce i suoi temi. */
+:root,
+:root:not([data-theme]) {
+  color-scheme: light dark;
+  --dl-ground: light-dark(#ffffff, #1e2321);
+  --dl-zone: light-dark(#f0f2f1, #272d2a);
+  --dl-ink: light-dark(#1f2421, #edf0ee);
+  --dl-muted: light-dark(#5c645f, #a3aba6);
+  --dl-line: light-dark(#e0e4e2, #363d39);
+  --dl-edge: light-dark(#868f8a, #7b8680);
+  --dl-empty: light-dark(#e7eae8, #343b37);
+  --dl-past: light-dark(#a9c8af, #4a7356);
+  --dl-accent: light-dark(#38754a, #84c093);
+  --dl-on-accent: light-dark(#ffffff, #142018);
+  --dl-error: light-dark(#a8322a, #f0a097);
+
+  --pico-font-family: "Archivo", system-ui, sans-serif;
+  --pico-font-size: 100%;
+  --pico-border-radius: 0.5rem;
+  --pico-background-color: var(--dl-ground);
+  --pico-color: var(--dl-ink);
+  --pico-h1-color: var(--dl-ink);
+  --pico-h2-color: var(--dl-ink);
+  --pico-muted-color: var(--dl-muted);
+  --pico-muted-border-color: var(--dl-line);
+  --pico-primary: var(--dl-accent);
+  --pico-primary-hover: var(--dl-ink);
+  --pico-primary-underline: var(--dl-past);
+  --pico-primary-hover-underline: var(--dl-ink);
+  --pico-primary-focus: var(--dl-past);
+  --pico-primary-background: var(--dl-ink);
+  --pico-primary-border: var(--dl-ink);
+  --pico-primary-hover-background: var(--dl-accent);
+  --pico-primary-hover-border: var(--dl-accent);
+  --pico-primary-inverse: var(--dl-ground);
+  --pico-secondary-background: var(--dl-zone);
+  --pico-secondary-border: var(--dl-zone);
+  --pico-secondary-inverse: var(--dl-ink);
+  --pico-secondary-hover-background: var(--dl-line);
+  --pico-secondary-hover-border: var(--dl-line);
+  --pico-form-element-background-color: var(--dl-ground);
+  --pico-form-element-active-background-color: var(--dl-ground);
+  --pico-form-element-color: var(--dl-ink);
+  --pico-form-element-placeholder-color: var(--dl-muted);
+  --pico-form-element-border-color: var(--dl-edge);
+  --pico-form-element-active-border-color: var(--dl-accent);
+  --pico-form-element-focus-color: var(--dl-accent);
+  --pico-card-background-color: var(--dl-zone);
+  --pico-card-box-shadow: none;
+  --pico-del-color: var(--dl-error);
+}
+
+/* --- La pagina: una colonna, il contenuto sopra e il menu fermo in basso --- */
+
+body {
+  --dl-gutter: 1.25rem;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+body > main {
+  flex: 1;
+  width: 100%;
+  max-width: 40rem;
+  margin-inline: auto;
+  padding: 1.75rem var(--dl-gutter) 1.5rem;
+}
+
+h1 {
+  font-size: 1.75rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+h2 {
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+
+/* padding = 0: Pico ne dà uno a header e footer del body */
+body > footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 env(safe-area-inset-bottom);
+  background: var(--dl-ground);
+  border-top: 1px solid var(--dl-line);
+}
+
+body > footer > nav > ul:first-of-type {
+  display: flex;
+  width: 100%;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 0;
+}
+
+body > footer li {
+  flex: 1;
+  padding: 0;
+}
+
+body > footer li > a {
+  display: grid;
+  place-items: center;
+  min-height: 3.75rem;
+  margin: 0;
+  padding: 0;
+  border-top: 3px solid transparent;
+  border-radius: 0;
+  color: var(--dl-muted);
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+
+body > footer li > a[aria-current] {
+  border-top-color: var(--dl-accent);
+  color: var(--dl-ink);
+  font-weight: 650;
+}
+
+/* --- Le liste: righe, non elenchi puntati --- */
+
 main ul {
   padding: 0;
 }
@@ -20,7 +151,7 @@ main ul > li {
   gap: 0.5rem;
   padding: 0.75rem 0;
   margin: 0;
-  border-bottom: 1px solid var(--pico-muted-border-color);
+  border-bottom: 1px solid var(--dl-line);
 }
 
 /* Dentro le righe i controlli non prendono tutta la larghezza
@@ -29,55 +160,345 @@ main li :is(input, select, button, form) {
   margin-bottom: 0;
 }
 
-/* --- Oggi: nome a sinistra, spunta o valore a destra --- */
-
-/* Spunta: tutta la riga è l'etichetta, si tocca ovunque */
-main li > label:has([type="checkbox"]) {
-  display: flex;
+main li > span {
   flex: 1;
-  justify-content: space-between;
-  align-items: center;
-  width: auto;
-  margin: 0;
-}
-
-main li > label:has([type="checkbox"]) > [type="checkbox"] {
-  width: 1.75rem;
-  height: 1.75rem;
-  margin: 0;
-}
-
-/* Valore: il nome prende lo spazio, il campo resta stretto */
-main li > label:not(:has(input)) {
-  flex: 1;
-  margin: 0;
-}
-
-main li > [type="number"] {
-  width: 6rem;
-  /* Ripetuto qui: per i campi la regola di Pico è più specifica di "main li :is(input, ...)" */
-  margin-bottom: 0;
 }
 
 /* Il messaggio d'errore va a capo, sotto la riga */
 [role="alert"] {
   flex-basis: 100%;
   margin: 0;
-  color: var(--pico-del-color);
+  color: var(--dl-error);
 }
 
 [role="status"] {
-  color: var(--pico-muted-color);
+  color: var(--dl-muted);
 }
 
-/* Giorno prima / giorno dopo */
-main > nav {
-  margin-bottom: var(--pico-spacing);
+/* --- Oggi: il calendario --- */
+
+main > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.75rem;
 }
 
-/* Un nome di abitudine a sinistra, i pulsanti a destra */
-main li > span {
-  flex: 1;
+main > header > h1 {
+  margin: 0;
+}
+
+/* Scorre di lato. Con direction: rtl parte dal fondo a destra, cioè dai giorni recenti, senza
+   JavaScript; il contenuto torna subito da sinistra a destra. */
+main [role="region"] {
+  --dl-cell: 1.375rem;
+  --dl-gap: 0.25rem;
+  --dl-today: 4rem;
+  container-type: inline-size;
+  direction: rtl;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+/* Con il mouse non si trascina: serve la barra */
+@media (hover: hover) {
+  main [role="region"] {
+    scrollbar-width: thin;
+    scrollbar-color: var(--dl-edge) transparent;
+  }
+}
+
+/* Il nome prende lo spazio che lasciano oggi e cinque giorni e mezzo: il mezzo quadratino dice
+   che a sinistra ce ne sono altri. Su uno schermo largo il nome si ferma e si vedono più giorni. */
+main [role="region"] > div {
+  --dl-name: min(
+    14rem,
+    100cqw - var(--dl-today) - var(--dl-gap) - 5.5 * (var(--dl-cell) + var(--dl-gap))
+  );
+  direction: ltr;
+  width: max-content;
+  min-width: 100%;
+}
+
+main [role="region"] ul {
+  margin: 0;
+}
+
+main [role="region"] li {
+  display: block;
+  padding: 0.1875rem 0;
+  border: 0;
+}
+
+/* Senza abitudini, il messaggio che c'è al loro posto */
+main [role="region"] li:not(:has(> div)) {
+  position: sticky;
+  left: 0;
+  width: 100cqw;
+}
+
+main [role="region"] nav,
+main [role="region"] li > div {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--dl-gap);
+  margin: 0;
+}
+
+/* Fermi a sinistra: il nome, e sopra i nomi uno spazio vuoto che copre i numeri che passano */
+main [role="region"] nav::before,
+main li > div > label[for] {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  flex: none;
+  width: var(--dl-name);
+  margin: 0;
+  background: var(--dl-ground);
+}
+
+main [role="region"] nav::before {
+  content: "";
+  align-self: stretch;
+}
+
+main li > div > label[for] {
+  display: flex;
+  align-items: center;
+  min-height: 3.625rem;
+  padding-right: 0.5rem;
+  font-weight: 550;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+/* Un mese: il suo nome resta in vista finché passano i suoi giorni */
+main [role="region"] nav > span {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: var(--dl-cell);
+  column-gap: var(--dl-gap);
+}
+
+main [role="region"] nav > span > small {
+  position: sticky;
+  left: calc(var(--dl-name) + var(--dl-gap));
+  grid-row: 1;
+  grid-column: 1 / -1;
+  justify-self: start;
+  color: var(--dl-ink);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+/* Si toccano col pollice: alti 44 px, e larghi fino al numero vicino */
+main [role="region"] nav > span > a {
+  grid-row: 2;
+  margin: 0 calc(var(--dl-gap) / -2);
+  padding: 0;
+  color: var(--dl-muted);
+  font-size: 0.875rem;
+  line-height: 2.75rem;
+  text-align: center;
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+
+main li [role="img"] {
+  display: flex;
+  gap: var(--dl-gap);
+}
+
+main li [role="img"] > time {
+  width: var(--dl-cell);
+  height: var(--dl-cell);
+  border-radius: 0.25rem;
+  background: var(--dl-empty);
+}
+
+main li [role="img"] > time[data-done] {
+  background: var(--dl-past);
+}
+
+/* Fermi a destra: il giorno aperto e le sue caselle. L'ombra copre lo spazio accanto. */
+main [role="region"] nav > strong,
+main li > div > [type="checkbox"],
+main li > div > label:has(> [type="number"]) {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  flex: none;
+  width: var(--dl-today);
+  margin: 0;
+  background-color: var(--dl-ground);
+  box-shadow: 0 0 0 var(--dl-gap) var(--dl-ground);
+}
+
+main [role="region"] nav > strong {
+  align-self: flex-end;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  line-height: 2.75rem;
+  text-align: center;
+}
+
+main [role="region"] [role="alert"] {
+  position: sticky;
+  left: 0;
+  width: 100cqw;
+  padding-bottom: 0.5rem;
+}
+
+/* La casella del giorno aperto: vuota è un bordo, fatta è piena. Contiene la spunta o il valore */
+main li > div > [type="checkbox"],
+main li > div > label:has(> [type="number"]) {
+  height: 3.625rem;
+  border: 2px solid var(--dl-edge);
+  border-radius: 0.5rem;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+main li > div > [type="checkbox"]:checked,
+main li > div > label:has(> [type="number"]:not([value=""])) {
+  border-color: var(--dl-accent);
+  background-color: var(--dl-accent);
+  color: var(--dl-on-accent);
+}
+
+/* Il segno di Pico è un'immagine bianca: qui è una maschera, e prende il colore del tema */
+main li > div > [type="checkbox"]:checked {
+  display: grid;
+  place-items: center;
+  background-image: none;
+}
+
+main li > div > [type="checkbox"]:checked::before {
+  content: "";
+  width: 1.75rem;
+  height: 1.75rem;
+  background: var(--dl-on-accent);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+main li > div > label:has(> [type="number"]) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: text;
+}
+
+main li > div > label > [type="number"] {
+  width: 100%;
+  height: 1.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font-size: 1.375rem;
+  font-weight: 650;
+  text-align: center;
+  appearance: textfield;
+}
+
+main li > div > label > [type="number"]::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+/* Anche il campo nel selettore: Pico sposta in su il testo sotto un campo, e pesa di più */
+main li > div > label > [type="number"] + small {
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  color: var(--dl-muted);
+  font-size: 0.8125rem;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+main li > div > label:has(> [type="number"]:not([value=""])) > [type="number"] + small {
+  color: inherit;
+}
+
+/* Giorno non modificabile: colori spenti e non trasparenza, che farebbe vedere i giorni sotto */
+main > fieldset:disabled li > div > :is([type="checkbox"], label:has(> [type="number"])) {
+  opacity: 1;
+  border-color: var(--dl-line);
+}
+
+main > fieldset:disabled li > div > :is([type="checkbox"]:checked, label:has(> [type="number"]:not([value=""]))) {
+  border-color: var(--dl-past);
+  background-color: var(--dl-past);
+  color: var(--dl-ink);
+}
+
+/* Il fuoco si vede sulla casella, non sul campo che ci sta dentro. Verso l'interno: fuori, chi
+   scorre lo taglierebbe */
+main li > div > [type="checkbox"]:focus-visible,
+main li > div > label:has(> [type="number"]:focus) {
+  outline: 3px solid var(--dl-ink);
+  outline-offset: -3px;
+}
+
+/* --- Oggi: il diario, una fascia che arriva ai bordi dello schermo --- */
+
+main > fieldset {
+  margin: 0;
+}
+
+main > fieldset > p {
+  margin: 0.75rem 0 0;
+  font-size: 0.9375rem;
+}
+
+main > fieldset > section {
+  margin: 1.5rem calc(-1 * var(--dl-gutter)) 0;
+  padding: 1.125rem var(--dl-gutter);
+  background: var(--dl-zone);
+}
+
+main > fieldset > section > h2 {
+  margin-bottom: 0.5rem;
+}
+
+main > fieldset > section > form {
+  margin: 0;
+}
+
+main > fieldset > section textarea {
+  margin-bottom: 0.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  line-height: 1.55;
+  /* Cresce con il testo, dove il browser lo sa fare */
+  field-sizing: content;
+  min-height: 7rem;
+  resize: none;
+}
+
+main > fieldset > section:focus-within:has(textarea:focus) {
+  box-shadow: inset 0 2px 0 var(--dl-accent);
+}
+
+main > fieldset > section button {
+  width: auto;
+  margin: 0 0.75rem 0 0;
+  padding: 0.6rem 1.25rem;
+  font-weight: 600;
 }
 
 /* --- Abitudini: il form del nome prende la riga, i pulsanti stanno sotto --- */

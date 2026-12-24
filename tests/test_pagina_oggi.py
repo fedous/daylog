@@ -1,5 +1,6 @@
 """La pagina del giorno, provata via HTTP: stato delle abitudini, nota, finestra e spunte."""
 
+import re
 from datetime import timedelta
 
 import pytest
@@ -65,6 +66,69 @@ def test_un_giorno_nel_futuro_non_esiste(client, oggi):
     assert client.get(f"/days/{domani.isoformat()}").status_code == 404
 
 
+def giorni_segnati(pagina: str) -> dict[str, bool]:
+    """I quadratini dei giorni prima: la data di ognuno e se l'abitudine era fatta."""
+    trovati = re.findall(r'<time datetime="([\d-]+)"( data-done)?>', pagina)
+    return {giorno: bool(fatto) for giorno, fatto in trovati}
+
+
+def test_accanto_a_un_abitudine_ci_sono_i_giorni_prima(client, sessione, io, oggi, finestra):
+    meditare = habits.create_habit(sessione, io.id, "Meditare", "boolean")
+    for giorni_fa in (0, 1, 4):
+        giorno = oggi - timedelta(days=giorni_fa)
+        days.set_check(sessione, io.id, finestra, meditare.id, giorno)
+
+    segnati = giorni_segnati(client.get("/").text)
+
+    assert len(segnati) == 90
+    assert dict(list(segnati.items())[-6:]) == {
+        "2026-11-10": False,
+        "2026-11-11": False,
+        "2026-11-12": True,
+        "2026-11-13": False,
+        "2026-11-14": False,
+        "2026-11-15": True,
+    }
+
+
+def test_i_numeri_in_alto_aprono_i_giorni_prima(client):
+    pagina = client.get("/days/2026-11-03").text
+
+    # Anche a cavallo del mese
+    collegati = re.findall(r'<a href="/days/([\d-]+)" aria-label="[^"]+">(\d+)</a>', pagina)
+    assert len(collegati) == 90
+    assert collegati[-6:] == [
+        ("2026-10-28", "28"),
+        ("2026-10-29", "29"),
+        ("2026-10-30", "30"),
+        ("2026-10-31", "31"),
+        ("2026-11-01", "1"),
+        ("2026-11-02", "2"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("pagina", "mesi"),
+    [
+        ("/", ["ago", "set", "ott", "nov"]),
+        # A cavallo dell'anno: dicembre viene prima di gennaio
+        ("/days/2026-02-10", ["nov", "dic", "gen", "feb"]),
+    ],
+)
+def test_sopra_i_numeri_c_e_ogni_mese_una_volta_sola(client, pagina, mesi):
+    testo = client.get(pagina).text
+    calendario = testo.split('<nav aria-label="Giorni prima">')[1].split("</nav>")[0]
+
+    assert re.findall(r"<small>(\w+)</small>", calendario) == mesi
+
+
+def test_quello_che_si_scrive_ogni_giorno_si_chiama_diario(client):
+    pagina = client.get("/").text
+
+    assert "<h2>Diario</h2>" in pagina
+    assert "Nota" not in pagina
+
+
 def test_da_oggi_si_va_a_ieri_ma_non_a_domani(client):
     pagina = client.get("/").text
 
@@ -106,6 +170,18 @@ def test_spuntare_un_abitudine_si_no_la_segna_come_fatta(client, sessione, io, o
     assert riga.done
 
 
+@pytest.mark.parametrize("metodo", ["PUT", "DELETE"])
+def test_la_riga_aggiornata_conserva_i_giorni_prima(client, sessione, io, oggi, finestra, metodo):
+    meditare = habits.create_habit(sessione, io.id, "Meditare", "boolean")
+    days.set_check(sessione, io.id, finestra, meditare.id, oggi - timedelta(days=2))
+    prima = giorni_segnati(client.get("/").text)
+
+    risposta = client.request(metodo, f"/days/{oggi.isoformat()}/checks/{meditare.id}")
+
+    assert prima["2026-11-14"]
+    assert giorni_segnati(risposta.text) == prima
+
+
 def test_togliere_la_spunta_segna_l_abitudine_come_non_fatta(client, sessione, io, oggi, finestra):
     meditare = habits.create_habit(sessione, io.id, "Meditare", "boolean")
     days.set_check(sessione, io.id, finestra, meditare.id, oggi)
@@ -130,7 +206,19 @@ def test_un_abitudine_con_valore_si_spunta_con_il_valore(client, sessione, io, o
     assert (riga.done, riga.value) == (True, 30)
 
 
-@pytest.mark.parametrize("valore", ["", "0"], ids=["campo vuoto", "zero"])
+def test_svuotare_il_valore_toglie_la_spunta(client, sessione, io, oggi, finestra):
+    lettura = habits.create_habit(sessione, io.id, "Leggere", "quantity", unit="minuti")
+    days.set_check(sessione, io.id, finestra, lettura.id, oggi, value=30)
+
+    risposta = client.put(f"/days/{oggi.isoformat()}/checks/{lettura.id}", data={"value": ""})
+
+    assert risposta.status_code == 200
+    assert 'value=""' in risposta.text
+    [riga] = days.get_day(sessione, io.id, oggi).habits
+    assert not riga.done
+
+
+@pytest.mark.parametrize("valore", ["0", "-5"], ids=["zero", "negativo"])
 def test_senza_un_valore_positivo_la_riga_torna_con_un_errore(client, sessione, io, oggi, valore):
     lettura = habits.create_habit(sessione, io.id, "Leggere", "quantity", unit="minuti")
 
@@ -214,3 +302,9 @@ def test_senza_abitudini_oggi_dice_come_cominciare(client, sessione, io):
     habits.create_habit(sessione, io.id, "Meditare", "boolean")
 
     assert "Nessuna abitudine ancora" not in client.get("/").text
+
+
+def test_da_oggi_si_arriva_alle_abitudini_anche_quando_ce_ne_sono_gia(client, sessione, io):
+    habits.create_habit(sessione, io.id, "Meditare", "boolean")
+
+    assert '<a href="/habits">' in client.get("/").text.split("<main>")[1]

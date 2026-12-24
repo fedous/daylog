@@ -103,3 +103,13 @@ def test_non_si_vede_la_rassegna_di_un_altro(client, oggi, altro, rassegna):
 
 def test_dal_menu_si_arriva_alla_rassegna(client):
     assert '<a href="/digest" aria-current="page">Rassegna</a>' in client.get("/digest").text
+
+
+def test_con_le_fonti_tutte_spente_dalla_rassegna_si_arriva_comunque_alle_fonti(
+    client, sessione, io, oggi, rassegna
+):
+    rassegna(oggi, {"Motori": ["Gara"]})
+    [fonte] = sources.list_sources(sessione, io.id)
+    sources.set_active(sessione, io.id, fonte.id, False)
+
+    assert '<a href="/sources">' in client.get("/digest").text

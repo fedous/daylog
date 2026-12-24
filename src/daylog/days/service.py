@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
@@ -8,6 +8,10 @@ from sqlalchemy.orm import Session
 from daylog import habits
 from daylog.days.window import EditWindow
 from daylog.db.models import Check, DayNote, Habit
+
+# I giorni prima di quello aperto, nel calendario che scorre: circa tre mesi.
+# Più indietro si va aprendo il più vecchio
+PREVIOUS_DAYS = 90
 
 
 class ValueRequired(Exception):
@@ -20,11 +24,13 @@ class ValueNotAllowed(Exception):
 
 @dataclass(frozen=True)
 class HabitDay:
-    """Un'abitudine in un giorno: se è fatta e con che valore."""
+    """Un'abitudine in un giorno: se è fatta, con che valore, e se lo era nei giorni prima."""
 
     habit: Habit
     done: bool
     value: int | None
+    # Uno per ogni giorno di Day.previous_days, nello stesso ordine
+    previous_done: list[bool]
 
 
 @dataclass(frozen=True)
@@ -34,6 +40,8 @@ class Day:
     day: date
     habits: list[HabitDay]
     note: str | None
+    # I giorni prima, dal più vecchio
+    previous_days: list[date]
 
 
 def _active_habit(session: Session, user_id: int, habit_id: int) -> Habit:
@@ -95,15 +103,22 @@ def set_note(session: Session, user_id: int, window: EditWindow, day: date, text
 def get_day(session: Session, user_id: int, day: date) -> Day:
     """Il giorno con le abitudini attive. Si legge sempre, anche fuori dalla finestra."""
     active = habits.list_habits(session, user_id)
-    query = select(Check.habit_id, Check.value).where(
-        Check.day == day, Check.habit_id.in_([h.id for h in active])
+    previous_days = [day - timedelta(days=n) for n in range(PREVIOUS_DAYS, 0, -1)]
+    # Il giorno e quelli prima in una query sola
+    query = select(Check.habit_id, Check.day, Check.value).where(
+        Check.day.between(previous_days[0], day), Check.habit_id.in_([h.id for h in active])
     )
-    values = dict(session.execute(query).all())
+    values = {(habit_id, checked): value for habit_id, checked, value in session.execute(query)}
     rows = [
-        HabitDay(habit=habit, done=habit.id in values, value=values.get(habit.id))
+        HabitDay(
+            habit=habit,
+            done=(habit.id, day) in values,
+            value=values.get((habit.id, day)),
+            previous_done=[(habit.id, previous) in values for previous in previous_days],
+        )
         for habit in active
     ]
     note = session.scalar(
         select(DayNote.text).where(DayNote.user_id == user_id, DayNote.day == day)
     )
-    return Day(day=day, habits=rows, note=note)
+    return Day(day=day, habits=rows, note=note, previous_days=previous_days)

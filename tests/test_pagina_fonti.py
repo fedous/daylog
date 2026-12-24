@@ -164,5 +164,5 @@ def test_il_nome_di_una_fonte_non_diventa_html(client, sessione, io):
     assert "<script>alert(1)" not in client.get("/sources").text
 
 
-def test_dal_menu_si_arriva_alle_fonti(client):
-    assert '<a href="/sources" aria-current="page">Fonti</a>' in client.get("/sources").text
+def test_dalla_rassegna_si_arriva_alle_fonti(client):
+    assert '<a href="/sources">' in client.get("/digest").text.split("<main>")[1]
