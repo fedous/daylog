@@ -9,42 +9,44 @@
     <p role="alert">{{ error }}</p>
   {% endif %}
 
-  {# article: Pico lo disegna come una scheda #}
-  <article>
+  {# Aperto quando serve: senza abitudini, o se quello che si è scritto va corretto #}
+  <details{% if not active or (error and not open_habit) %} open{% endif %}>
+    <summary>Aggiungi un'abitudine</summary>
     <form method="post" action="/habits">
       <input name="name" placeholder="Nome" required aria-label="Nome">
       <select name="kind" aria-label="Tipo">
-        <option value="boolean">sì/no</option>
-        <option value="quantity">con valore</option>
+        <option value="boolean">Fatta o non fatta</option>
+        <option value="quantity">Con un valore, come minuti o pagine</option>
       </select>
+      {# Nascosta finché il tipo non è "con un valore" (style.css) #}
       <input name="unit" placeholder="Unità (es. minuti)" aria-label="Unità">
       <button>Aggiungi</button>
     </form>
-  </article>
+  </details>
 
   <ul>
     {% for habit in active %}
-      <li>
-        {# role="group": Pico mette campi e pulsante sulla stessa riga, attaccati #}
-        <form method="post" action="/habits/{{ habit.id }}" role="group">
-          <input name="name" value="{{ habit.name }}" required aria-label="Nome">
-          {% if habit.kind == "quantity" %}
-            <input name="unit" value="{{ habit.unit or '' }}" aria-label="Unità">
-          {% endif %}
-          <button>Salva</button>
-        </form>
-        {# Due pulsanti nello stesso form: il browser manda il name/value di quello premuto #}
-        <form method="post" action="/habits/{{ habit.id }}/move">
-          {% if not loop.first %}
-            <button name="direction" value="up" aria-label="Sposta su">↑</button>
-          {% endif %}
-          {% if not loop.last %}
-            <button name="direction" value="down" aria-label="Sposta giù">↓</button>
-          {% endif %}
-        </form>
-        <form method="post" action="/habits/{{ habit.id }}/archive">
-          <button>Archivia</button>
-        </form>
+      <li id="abitudine-{{ habit.id }}">
+        <details{% if habit.id == open_habit %} open{% endif %}>
+          <summary>{{ habit.name }}{% if habit.unit %} <small>{{ habit.unit }}</small>{% endif %}</summary>
+          <form method="post" action="/habits/{{ habit.id }}">
+            <label>Nome <input name="name" value="{{ habit.name }}" required></label>
+            {% if habit.kind == "quantity" %}
+              <label>Unità <input name="unit" value="{{ habit.unit or '' }}"></label>
+            {% endif %}
+            <button>Salva</button>
+          </form>
+          <footer>
+            {# Due pulsanti nello stesso form: il browser manda il name/value di quello premuto #}
+            <form method="post" action="/habits/{{ habit.id }}/move">
+              <button name="direction" value="up" aria-label="Sposta su"{% if loop.first %} disabled{% endif %}>↑</button>
+              <button name="direction" value="down" aria-label="Sposta giù"{% if loop.last %} disabled{% endif %}>↓</button>
+            </form>
+            <form method="post" action="/habits/{{ habit.id }}/archive">
+              <button>Archivia</button>
+            </form>
+          </footer>
+        </details>
       </li>
     {% endfor %}
   </ul>

@@ -79,8 +79,11 @@ def put_check(
     try:
         days.set_check(session, user_id, window, habit_id, day, value)
     except days.ValueRequired:
-        error = "Scrivi un numero maggiore di zero, o togli la spunta."
-        return render_row(request, session, user_id, day, habit_id, error)
+        if value is not None:
+            error = "Scrivi un numero maggiore di zero, o svuota il campo."
+            return render_row(request, session, user_id, day, habit_id, error)
+        # Il campo svuotato arriva senza valore: è il modo di togliere la spunta
+        days.remove_check(session, user_id, window, habit_id, day)
     except days.ValueNotAllowed:
         error = "Questa abitudine si spunta senza valore."
         return render_row(request, session, user_id, day, habit_id, error)

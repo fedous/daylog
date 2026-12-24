@@ -1,27 +1,34 @@
-{# Una riga della pagina del giorno: la include day.html, e le route delle spunte la restituiscono da sola #}
+{# Una riga della pagina del giorno: la include day.html, e le route delle spunte la restituiscono da sola.
+   Nome, quadratini dei giorni prima, casella del giorno aperto #}
 {% set url = "/days/" ~ day.day.isoformat() ~ "/checks/" ~ row.habit.id %}
+{% set campo = "abitudine-" ~ row.habit.id %}
 <li>
+  <div>
+  <label for="{{ campo }}">{{ row.habit.name }}</label>
+  {# Solo da guardare: per chi usa un lettore di schermo valgono come un'immagine con la sua descrizione #}
+  <div role="img" aria-label="Fatta {{ row.previous_done | select | list | length }} volte nei {{ row.previous_done | length }} giorni prima">
+    {% for previous in day.previous_days %}
+      <time datetime="{{ previous.isoformat() }}"{% if row.previous_done[loop.index0] %} data-done{% endif %}></time>
+    {% endfor %}
+  </div>
   {% if row.habit.kind == "boolean" %}
-    {# Il nome sta nel label: si tocca tutta la riga, e il nome fa da etichetta della spunta.
-       Già fatta: toccarla toglie la spunta (DELETE). Non fatta: la mette (PUT) #}
-    <label>
-      {{ row.habit.name }}
-      <input type="checkbox"
-             {% if row.done %}checked hx-delete="{{ url }}"{% else %}hx-put="{{ url }}"{% endif %}
-             hx-target="closest li" hx-swap="outerHTML">
-    </label>
+    {# Già fatta: toccarla toglie la spunta (DELETE). Non fatta: la mette (PUT) #}
+    <input type="checkbox" id="{{ campo }}"
+           {% if row.done %}checked hx-delete="{{ url }}"{% else %}hx-put="{{ url }}"{% endif %}
+           hx-target="closest li" hx-swap="outerHTML">
   {% else %}
-    {% set campo = "valore-" ~ row.habit.id %}
-    <label for="{{ campo }}">{{ row.habit.name }}</label>
-    {# HTMX parte al "change" (si esce dal campo dopo averlo cambiato) e manda value=... #}
-    <input type="number" id="{{ campo }}" name="value" min="1" inputmode="numeric"
-           value="{{ row.value or '' }}"
-           hx-put="{{ url }}" hx-target="closest li" hx-swap="outerHTML">
-    {{ row.habit.unit or '' }}
-    {% if row.done %}
-      <button hx-delete="{{ url }}" hx-target="closest li" hx-swap="outerHTML">Togli</button>
-    {% endif %}
+    {# Il label intorno: toccando l'unità si scrive nel campo.
+       HTMX parte al "change" (si esce dal campo dopo averlo cambiato) e manda value=...; un testo
+       che non è un numero arriverebbe vuoto, come se il campo fosse stato svuotato: non parte #}
+    <label>
+      <input type="number" id="{{ campo }}" name="value" min="1" inputmode="numeric"
+             value="{{ row.value or '' }}"
+             hx-put="{{ url }}" hx-trigger="change[!this.validity.badInput]"
+             hx-target="closest li" hx-swap="outerHTML">
+      <small>{{ row.habit.unit or '' }}</small>
+    </label>
   {% endif %}
+  </div>
   {% if error %}
     <p role="alert">{{ error }}</p>
   {% endif %}

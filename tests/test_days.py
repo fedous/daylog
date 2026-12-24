@@ -187,3 +187,32 @@ def test_il_giorno_mostra_le_abitudini_attive_in_ordine_ciascuna_con_la_sua_spun
         ("Leggere", True, 20),
         ("Scrivere", False, None),
     ]
+
+
+def test_ogni_abitudine_porta_i_novanta_giorni_prima_dal_piu_vecchio(sessione, io, altro):
+    da_sempre = days.EditWindow(today=OGGI, days=365)
+    meditare = habits.create_habit(sessione, io.id, "Meditare", "boolean")
+    lettura = habits.create_habit(sessione, io.id, "Leggere", "quantity", unit="minuti")
+    sua = habits.create_habit(sessione, altro.id, "Meditare", "boolean")
+    # Il 17 agosto è il novantesimo giorno prima: il 16 è troppo indietro, il 15 novembre è quello
+    # aperto, e nessuno dei due sta tra i giorni prima
+    for giorno in [(8, 16), (8, 17), (10, 31), (11, 13), (11, 15)]:
+        days.set_check(sessione, io.id, da_sempre, meditare.id, date(2026, *giorno))
+    days.set_check(sessione, io.id, da_sempre, lettura.id, date(2026, 11, 14), value=20)
+    days.set_check(sessione, altro.id, da_sempre, sua.id, date(2026, 11, 10))
+
+    giorno = days.get_day(sessione, io.id, OGGI)
+
+    assert len(giorno.previous_days) == 90
+    assert giorno.previous_days[0] == date(2026, 8, 17)
+    assert giorno.previous_days[-2:] == [date(2026, 11, 13), date(2026, 11, 14)]
+    fatti = {
+        riga.habit.name: [
+            g for g, fatto in zip(giorno.previous_days, riga.previous_done, strict=True) if fatto
+        ]
+        for riga in giorno.habits
+    }
+    assert fatti == {
+        "Meditare": [date(2026, 8, 17), date(2026, 10, 31), date(2026, 11, 13)],
+        "Leggere": [date(2026, 11, 14)],
+    }

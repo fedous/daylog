@@ -36,8 +36,12 @@ def render_page(
     error: str | None = None,
     url: str = "",
     topic: str = "",
+    wrong_source: int | None = None,
 ) -> HTMLResponse:
-    """L'elenco; con un errore lo stato è 422, e il form tiene quello che era stato scritto."""
+    """L'elenco; con un errore lo stato è 422, e il form tiene quello che era stato scritto.
+
+    wrong_source: la fonte che si stava modificando. Senza, l'errore è del form per aggiungerne una.
+    """
     found = sources.list_sources(session, user_id)
     context = {
         # La lista è già in ordine di argomento, come serve a groupby
@@ -45,6 +49,7 @@ def render_page(
         "error": error,
         "url": url,
         "topic": topic,
+        "wrong_source": wrong_source,
     }
     status_code = 422 if error else 200
     return templates.TemplateResponse(request, "sources.html", context, status_code=status_code)
@@ -92,7 +97,7 @@ def update(
     try:
         sources.update(session, user_id, source_id, name=name, topic=topic)
     except sources.EmptySourceField:
-        return render_page(request, session, user_id, EMPTY_FIELD)
+        return render_page(request, session, user_id, EMPTY_FIELD, wrong_source=source_id)
     return back_to_list()
 
 

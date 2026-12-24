@@ -1,6 +1,7 @@
 """La pagina delle abitudini, provata via HTTP: quello che mostra, i form e gli errori."""
 
 import pytest
+from pannelli import pannelli
 
 from daylog import habits
 
@@ -43,6 +44,15 @@ def test_un_abitudine_si_no_si_crea_anche_con_il_campo_unita_vuoto(client):
 
     assert risposta.status_code == 200
     assert "Meditare" in risposta.text
+
+
+def test_l_unita_di_un_abitudine_si_no_si_ignora(client, sessione, io):
+    # Scritta e poi nascosta scegliendo "fatta o non fatta": il browser la manda lo stesso
+    dati = {"name": "Meditare", "kind": "boolean", "unit": "minuti"}
+
+    assert client.post("/habits", data=dati).status_code == 200
+    [meditare] = habits.list_habits(sessione, io.id)
+    assert meditare.unit is None
 
 
 # Ogni form riceve la vecchia "Meditare" archiviata e "Leggere", e dà (url, dati)
@@ -177,3 +187,42 @@ def test_senza_chiave_vapid_le_notifiche_non_si_possono_attivare(client):
     pagina = client.get("/habits").text
 
     assert "<h2>Notifiche</h2>" not in pagina
+
+
+def test_ogni_abitudine_e_una_riga_chiusa_con_la_sua_unita(client, sessione, io):
+    habits.create_habit(sessione, io.id, "Meditare", "boolean")
+    habits.create_habit(sessione, io.id, "Leggere", "quantity", unit="minuti")
+
+    assert pannelli(client.get("/habits").text) == {
+        "Aggiungi un'abitudine": False,
+        "Meditare": False,
+        "Leggere minuti": False,
+    }
+
+
+def test_senza_abitudini_il_form_per_aggiungerne_una_e_gia_aperto(client):
+    assert pannelli(client.get("/habits").text) == {"Aggiungi un'abitudine": True}
+
+
+def test_con_un_errore_si_apre_il_form_da_correggere(client, sessione, io):
+    meditare = habits.create_habit(sessione, io.id, "Meditare", "boolean")
+
+    nuova = client.post("/habits", data={"name": " ", "kind": "boolean"})
+    rinominata = client.post(f"/habits/{meditare.id}", data={"name": " "})
+
+    assert pannelli(nuova.text) == {"Aggiungi un'abitudine": True, "Meditare": False}
+    assert pannelli(rinominata.text) == {"Aggiungi un'abitudine": False, "Meditare": True}
+
+
+def test_dopo_uno_spostamento_l_abitudine_resta_aperta(client, sessione, io):
+    # Per spostarla di più posti senza riaprirla ogni volta
+    habits.create_habit(sessione, io.id, "Meditare", "boolean")
+    camminare = habits.create_habit(sessione, io.id, "Camminare", "boolean")
+
+    pagina = client.post(f"/habits/{camminare.id}/move", data={"direction": "up"}).text
+
+    assert pannelli(pagina) == {
+        "Aggiungi un'abitudine": False,
+        "Camminare": True,
+        "Meditare": False,
+    }

@@ -17,7 +17,9 @@
   <script src="/static/htmx.min.js" defer></script>
   {# PWA: il manifest dice al browser come installare daylog, il service worker lo fa andare offline #}
   <link rel="manifest" href="/static/manifest.webmanifest">
-  <meta name="theme-color" content="#0172ad">
+  {# La barra di stato di Android: lo sfondo di style.css, chiaro e scuro #}
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1e2321">
   <link rel="icon" href="/static/icons/icon-192.png">
   <script>
     if ("serviceWorker" in navigator) {
@@ -33,27 +35,24 @@
   </script>
 </head>
 <body>
-  {# aria-current="page" sul link della pagina in cui sei: Pico lo evidenzia #}
+  {# aria-current: "page" sulla voce della pagina in cui sei, "true" se la pagina si apre da lì
+     (Abitudini e i giorni passati da Oggi, Fonti dalla Rassegna) #}
   {% set path = request.url.path %}
   {% macro link(href, testo, attivo) %}
-    <li><a href="{{ href }}"{% if attivo %} aria-current="page"{% endif %}>{{ testo }}</a></li>
+    <li><a href="{{ href }}"{% if path == href %} aria-current="page"{% elif attivo %} aria-current="true"{% endif %}>{{ testo }}</a></li>
   {% endmacro %}
-  <header>
-    <nav aria-label="Pagine">
-      <ul>
-        <li><strong>daylog</strong></li>
-      </ul>
-      <ul>
-        {{ link("/", "Oggi", path == "/" or path.startswith("/days/")) }}
-        {{ link("/digest", "Rassegna", path.startswith("/digest")) }}
-        {{ link("/habits", "Abitudini", path.startswith("/habits")) }}
-        {{ link("/history", "Storico", path.startswith("/history")) }}
-        {{ link("/sources", "Fonti", path.startswith("/sources")) }}
-      </ul>
-    </nav>
-  </header>
   <main>
     {% block content %}{% endblock %}
   </main>
+  {# In fondo allo schermo, a portata di pollice #}
+  <footer>
+    <nav aria-label="Pagine">
+      <ul>
+        {{ link("/", "Oggi", path.startswith(("/days/", "/habits"))) }}
+        {{ link("/digest", "Rassegna", path.startswith(("/digest", "/sources"))) }}
+        {{ link("/history", "Storico", path.startswith("/history")) }}
+      </ul>
+    </nav>
+  </footer>
 </body>
 </html>

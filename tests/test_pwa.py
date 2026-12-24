@@ -49,8 +49,8 @@ def test_il_manifest_descrive_daylog_come_app_a_schermo_intero(client):
     assert manifest["id"] == "/"
     # Senza la barra del browser
     assert manifest["display"] == "standalone"
-    # Il blu primario di Pico e il suo sfondo chiaro
-    assert manifest["theme_color"] == "#0172ad"
+    # Lo sfondo chiaro delle pagine
+    assert manifest["theme_color"] == "#ffffff"
     assert manifest["background_color"] == "#ffffff"
 
 
@@ -128,8 +128,10 @@ def test_ogni_pagina_collega_il_manifest_e_registra_il_service_worker(client, pa
     testo = client.get(pagina).text
 
     assert f'<link rel="manifest" href="{MANIFEST}">' in testo
-    # Il colore della barra di stato di Android, lo stesso del manifest
-    assert '<meta name="theme-color" content="#0172ad">' in testo
+    # La barra di stato di Android ha lo sfondo della pagina, nel tema chiaro e in quello scuro
+    for tema, colore in [("light", "#ffffff"), ("dark", "#1e2321")]:
+        media = f"(prefers-color-scheme: {tema})"
+        assert f'<meta name="theme-color" media="{media}" content="{colore}">' in testo
     assert 'navigator.serviceWorker.register("/sw.js")' in testo
 
 
@@ -139,10 +141,20 @@ def test_la_pagina_offline_dice_che_manca_la_rete_e_ha_il_menu(client):
 
     assert risposta.status_code == 200
     assert "<h1>Sei offline</h1>" in risposta.text
-    for link in ['href="/"', 'href="/habits"', 'href="/history"']:
+    for link in ['href="/"', 'href="/digest"', 'href="/history"']:
         assert link in risposta.text
 
 
 def test_il_service_worker_ha_gia_in_cache_la_pagina_offline(client):
     # Senza, la prima volta senza rete non avrebbe niente da mostrare
     assert "/offline" in lista_precache(client)
+
+
+def test_i_caratteri_del_css_sono_nostri_e_gia_in_cache(client):
+    # Senza rete, e senza chiedere niente a siti esterni
+    css = client.get("/static/style.css").text
+    caratteri = re.findall(r'url\("([^"]+\.woff2)"\)', css)
+
+    assert caratteri
+    for url in caratteri:
+        assert url in lista_precache(client)

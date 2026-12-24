@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 
@@ -35,9 +37,28 @@ def test_i_css_vengono_serviti_come_file_statici(client, file):
     assert risposta.headers["content-type"].startswith("text/css")
 
 
-@pytest.mark.parametrize("pagina", ["/", "/habits", "/history"])
-def test_ogni_pagina_ha_il_menu_verso_le_altre(client, pagina):
-    testo = client.get(pagina).text
+def voci_del_menu(pagina: str) -> dict[str, str | None]:
+    """Le voci del menu: l'indirizzo di ognuna e il suo aria-current, se è quella in cui si è."""
+    menu = pagina.split('<nav aria-label="Pagine">')[1].split("</nav>")[0]
+    return {
+        indirizzo: corrente or None
+        for indirizzo, corrente in re.findall(r'<a href="([^"]+)"(?: aria-current="(\w+)")?>', menu)
+    }
 
-    for link in ['href="/"', 'href="/habits"', 'href="/history"']:
-        assert link in testo
+
+# "page" è la pagina stessa, "true" una pagina che si apre da lì
+@pytest.mark.parametrize(
+    ("pagina", "voce", "corrente"),
+    [
+        ("/", "/", "page"),
+        ("/days/2026-11-15", "/", "true"),
+        ("/habits", "/", "true"),
+        ("/digest", "/digest", "page"),
+        ("/sources", "/digest", "true"),
+        ("/history", "/history", "page"),
+    ],
+)
+def test_ogni_pagina_ha_il_menu_con_la_sua_voce_in_evidenza(client, pagina, voce, corrente):
+    attese = {"/": None, "/digest": None, "/history": None, voce: corrente}
+
+    assert voci_del_menu(client.get(pagina).text) == attese

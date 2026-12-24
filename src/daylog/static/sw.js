@@ -5,13 +5,14 @@
 // Le spunte e la nota (PUT, DELETE, POST) non passano di qui: offline falliscono.
 
 // Cambiando nome alla cache, la vecchia viene cancellata all'attivazione
-const CACHE = "daylog-v1";
+const CACHE = "daylog-v2";
 
 // Scaricati all'installazione. Un solo 404 e l'installazione fallisce: lo controlla tests/test_pwa.py
 const PRECACHE = [
   "/offline",
   "/static/pico.classless.min.css",
   "/static/style.css",
+  "/static/fonts/archivo.woff2",
   "/static/htmx.min.js",
   "/static/icons/icon-192.png"
 ];

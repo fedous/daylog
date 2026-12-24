@@ -10,13 +10,11 @@
   <ul>
     {% for row in rows %}
       <li>
-        <span>
-          <strong>{{ row.habit.name }}</strong><br>
-          <small>
-            serie in corso {{ giorni(row.streaks.current) }} ·
-            record {{ giorni(row.streaks.best) }}
-          </small>
-        </span>
+        <strong>{{ row.habit.name }}</strong>
+        <span>serie in corso {{ giorni(row.streaks.current) }}</span>
+        {# La serie in corso rispetto al record: piena, è il record #}
+        <progress value="{{ row.streaks.current }}" max="{{ row.streaks.best or 1 }}" aria-hidden="true"></progress>
+        <small>record {{ giorni(row.streaks.best) }}</small>
       </li>
     {% else %}
       {% include "_no_habits.html" %}

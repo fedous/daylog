@@ -1,28 +1,48 @@
 {% extends "base.html" %}
 
 {% block content %}
-  <h1>{% if day.day == today %}Oggi{% else %}{{ day.day.strftime("%d/%m/%Y") }}{% endif %}</h1>
-  <nav>
-    <a href="/days/{{ previous.isoformat() }}">← giorno prima</a>
+  <header>
+    <h1>{% if day.day == today %}Oggi{% else %}{{ day.day | giorno | capitalize }}{% endif %}</h1>
     {% if next_url %}
       <a href="{{ next_url }}">giorno dopo →</a>
     {% endif %}
-  </nav>
+  </header>
   {% if not editable %}
     <p>Questo giorno non si può più modificare.</p>
   {% endif %}
-
-  {# disabled su un fieldset disattiva tutti i controlli che contiene #}
+  {# disabled su un fieldset disattiva tutti i controlli che contiene, non i link #}
   <fieldset {% if not editable %}disabled{% endif %}>
-  <ul>
-    {% for row in day.habits %}
-      {% include "_habit_row.html" %}
-    {% else %}
-      {% include "_no_habits.html" %}
-    {% endfor %}
-  </ul>
+  {# Il calendario: i nomi restano fermi a sinistra e il giorno aperto a destra, in mezzo i giorni
+     prima scorrono. Parte da destra, dai più recenti (style.css) #}
+  <div role="region" aria-label="Calendario delle abitudini">
+  <div>
+    <nav aria-label="Giorni prima">
+      {% for month, month_days in day.previous_days | per_mese %}
+        <span>
+          <small>{{ month }}</small>
+          {% for previous in month_days %}
+            <a href="/days/{{ previous.isoformat() }}" aria-label="{{ previous | giorno }}">{{ previous.day }}</a>
+          {% endfor %}
+        </span>
+      {% endfor %}
+      <strong>{{ day.day | giorno_breve }}</strong>
+    </nav>
+    <ul>
+      {% for row in day.habits %}
+        {% include "_habit_row.html" %}
+      {% else %}
+        {% include "_no_habits.html" %}
+      {% endfor %}
+    </ul>
+  </div>
+  </div>
+  {% if day.habits %}
+    <p><a href="/habits">Modifica abitudini</a></p>
+  {% endif %}
 
-  <h2>Nota</h2>
+  <section>
+  <h2>Diario</h2>
   {% include "_note.html" %}
+  </section>
   </fieldset>
 {% endblock %}

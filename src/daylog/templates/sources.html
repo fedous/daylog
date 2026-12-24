@@ -9,7 +9,9 @@
     <p role="alert">{{ error }}</p>
   {% endif %}
 
-  <article>
+  {# Aperto quando serve: senza fonti, o se quello che si è scritto va corretto #}
+  <details{% if not topics or (error and not wrong_source) %} open{% endif %}>
+    <summary>Aggiungi una fonte</summary>
     <form method="post" action="/sources">
       {# type="text" e non "url": si può scrivere anche solo ilpost.it #}
       <input name="url" value="{{ url }}" placeholder="Sito, feed o canale YouTube" required
@@ -24,33 +26,38 @@
         <option value="{{ name }}"></option>
       {% endfor %}
     </datalist>
-  </article>
+  </details>
 
   {% for name, group in topics %}
     <h2>{{ name }}</h2>
     <ul>
       {% for source in group %}
         <li>
-          <form method="post" action="/sources/{{ source.id }}" role="group">
-            <input name="name" value="{{ source.name }}" required aria-label="Nome">
-            <input name="topic" value="{{ source.topic }}" required list="topics" aria-label="Argomento">
-            <button>Salva</button>
-          </form>
-          <form method="post" action="/sources/{{ source.id }}/active">
-            {% if source.active %}
-              <button name="active" value="false">Spegni</button>
-            {% else %}
-              <button name="active" value="true">Riaccendi</button>
-            {% endif %}
-          </form>
-          <form method="post" action="/sources/{{ source.id }}/delete">
-            <button>Elimina</button>
-          </form>
-          {% if not source.active %}<small>spenta</small>{% endif %}
+          <details{% if source.id == wrong_source %} open{% endif %}>
+            <summary>{{ source.name }}{% if not source.active %} <small>spenta</small>{% endif %}</summary>
+            <form method="post" action="/sources/{{ source.id }}">
+              <label>Nome <input name="name" value="{{ source.name }}" required></label>
+              <label>Argomento <input name="topic" value="{{ source.topic }}" required list="topics"></label>
+              <button>Salva</button>
+            </form>
+            <footer>
+              <form method="post" action="/sources/{{ source.id }}/active">
+                {% if source.active %}
+                  <button name="active" value="false">Spegni</button>
+                {% else %}
+                  <button name="active" value="true">Riaccendi</button>
+                {% endif %}
+              </form>
+              <form method="post" action="/sources/{{ source.id }}/delete"
+                    onsubmit="return confirm('Eliminare questa fonte? Per riaverla dovrai aggiungerla di nuovo.')">
+                <button>Elimina</button>
+              </form>
+            </footer>
+          </details>
         </li>
       {% endfor %}
     </ul>
   {% else %}
-    <p>Nessuna fonte: aggiungi la prima qui sopra.</p>
+    <p>Nessuna fonte ancora.</p>
   {% endfor %}
 {% endblock %}
