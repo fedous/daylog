@@ -203,12 +203,12 @@ def test_ogni_abitudine_porta_i_novanta_giorni_prima_dal_piu_vecchio(sessione, i
 
     giorno = days.get_day(sessione, io.id, OGGI)
 
-    assert len(giorno.previous_days) == 90
-    assert giorno.previous_days[0] == date(2026, 8, 17)
-    assert giorno.previous_days[-2:] == [date(2026, 11, 13), date(2026, 11, 14)]
+    assert len(giorno.calendar_days) == 90
+    assert giorno.calendar_days[0] == date(2026, 8, 17)
+    assert giorno.calendar_days[-2:] == [date(2026, 11, 13), date(2026, 11, 14)]
     fatti = {
         riga.habit.name: [
-            g for g, fatto in zip(giorno.previous_days, riga.previous_done, strict=True) if fatto
+            g for g, fatto in zip(giorno.calendar_days, riga.calendar_done, strict=True) if fatto
         ]
         for riga in giorno.habits
     }
@@ -216,3 +216,19 @@ def test_ogni_abitudine_porta_i_novanta_giorni_prima_dal_piu_vecchio(sessione, i
         "Meditare": [date(2026, 8, 17), date(2026, 10, 31), date(2026, 11, 13)],
         "Leggere": [date(2026, 11, 14)],
     }
+
+
+def test_di_un_giorno_passato_il_calendario_arriva_fino_a_oggi(sessione, io):
+    meditare = habits.create_habit(sessione, io.id, "Meditare", "boolean")
+    for giorno in (12, 14, 15):
+        days.set_check(sessione, io.id, FINESTRA, meditare.id, date(2026, 11, giorno))
+
+    giorno = days.get_day(sessione, io.id, date(2026, 11, 12), today=OGGI)
+
+    # I novanta giorni prima, il giorno aperto e quelli dopo
+    assert giorno.calendar_days[0] == date(2026, 8, 14)
+    assert giorno.calendar_days[-4:] == [date(2026, 11, g) for g in (12, 13, 14, 15)]
+    assert len(giorno.calendar_days) == 94
+    [riga] = giorno.habits
+    assert riga.done
+    assert riga.calendar_done[-5:] == [False, True, False, True, True]

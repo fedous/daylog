@@ -68,7 +68,7 @@ def test_un_giorno_nel_futuro_non_esiste(client, oggi):
 
 def giorni_segnati(pagina: str) -> dict[str, bool]:
     """I quadratini dei giorni prima: la data di ognuno e se l'abitudine era fatta."""
-    trovati = re.findall(r'<time datetime="([\d-]+)"( data-done)?>', pagina)
+    trovati = re.findall(r'<time datetime="([\d-]+)"( data-done)?[ >]', pagina)
     return {giorno: bool(fatto) for giorno, fatto in trovati}
 
 
@@ -91,20 +91,46 @@ def test_accanto_a_un_abitudine_ci_sono_i_giorni_prima(client, sessione, io, ogg
     }
 
 
-def test_i_numeri_in_alto_aprono_i_giorni_prima(client):
-    pagina = client.get("/days/2026-11-03").text
+def numeri_del_calendario(pagina: str) -> list[tuple[str, str]]:
+    """I numeri sopra le abitudini: l'indirizzo che aprono e il giorno del mese."""
+    calendario = pagina.split('<nav aria-label="Giorni">')[1].split("</nav>")[0]
+    return re.findall(
+        r'<a href="([^"]+)" aria-label="[^"]+"(?: aria-current="date")?>(\d+)</a>', calendario
+    )
 
-    # Anche a cavallo del mese
-    collegati = re.findall(r'<a href="/days/([\d-]+)" aria-label="[^"]+">(\d+)</a>', pagina)
-    assert len(collegati) == 90
-    assert collegati[-6:] == [
-        ("2026-10-28", "28"),
-        ("2026-10-29", "29"),
-        ("2026-10-30", "30"),
-        ("2026-10-31", "31"),
-        ("2026-11-01", "1"),
-        ("2026-11-02", "2"),
+
+def test_da_oggi_i_numeri_in_alto_aprono_i_giorni_prima(client):
+    numeri = numeri_del_calendario(client.get("/").text)
+
+    assert len(numeri) == 90
+    assert numeri[-2:] == [("/days/2026-11-14", "14"), ("/days/2026-11-15", "15")]
+
+
+def test_da_un_giorno_passato_i_numeri_arrivano_fino_a_oggi(client):
+    pagina = client.get("/days/2026-10-30").text
+    numeri = numeri_del_calendario(pagina)
+
+    # Anche a cavallo del mese, prima e dopo il giorno aperto
+    assert ("/days/2026-10-29", "29") in numeri
+    assert numeri[-17:-14] == [
+        ("/days/2026-10-31", "31"),
+        ("/days/2026-11-01", "1"),
+        ("/days/2026-11-02", "2"),
     ]
+    assert numeri[-2:] == [("/days/2026-11-15", "15"), ("/", "16")]
+    # Il giorno aperto è segnato, una volta sola
+    assert re.findall(r'<a href="([^"]+)"[^>]* aria-current="date"', pagina) == ["/days/2026-10-30"]
+
+
+def test_la_riga_di_un_giorno_passato_conserva_il_calendario_fino_a_oggi(client, sessione, io):
+    meditare = habits.create_habit(sessione, io.id, "Meditare", "boolean")
+
+    riga = client.put(f"/days/2026-11-12/checks/{meditare.id}").text
+
+    segnati = giorni_segnati(riga)
+    assert list(segnati)[-1] == "2026-11-16"
+    # Anche il quadratino del giorno aperto si aggiorna
+    assert segnati["2026-11-12"]
 
 
 @pytest.mark.parametrize(
@@ -112,12 +138,12 @@ def test_i_numeri_in_alto_aprono_i_giorni_prima(client):
     [
         ("/", ["ago", "set", "ott", "nov"]),
         # A cavallo dell'anno: dicembre viene prima di gennaio
-        ("/days/2026-02-10", ["nov", "dic", "gen", "feb"]),
+        ("/days/2026-02-10", "nov dic gen feb mar apr mag giu lug ago set ott nov".split()),
     ],
 )
 def test_sopra_i_numeri_c_e_ogni_mese_una_volta_sola(client, pagina, mesi):
     testo = client.get(pagina).text
-    calendario = testo.split('<nav aria-label="Giorni prima">')[1].split("</nav>")[0]
+    calendario = testo.split('<nav aria-label="Giorni">')[1].split("</nav>")[0]
 
     assert re.findall(r"<small>(\w+)</small>", calendario) == mesi
 

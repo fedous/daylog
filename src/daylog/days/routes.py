@@ -27,7 +27,7 @@ def render_day(
 ) -> HTMLResponse:
     today = window.today
     context = {
-        "day": days.get_day(session, user_id, day),
+        "day": days.get_day(session, user_id, day, today),
         "today": today,
         "editable": window.contains(day),
         "previous": day - timedelta(days=1),
@@ -55,11 +55,12 @@ def render_row(
     session: Session,
     user_id: int,
     day: date,
+    today: date,
     habit_id: int,
     error: str | None = None,
 ) -> HTMLResponse:
     """Il frammento con la riga di un'abitudine; con un errore, lo stato è 422."""
-    day_data = days.get_day(session, user_id, day)
+    day_data = days.get_day(session, user_id, day, today)
     [row] = [row for row in day_data.habits if row.habit.id == habit_id]
     context = {"day": day_data, "row": row, "error": error}
     status_code = 422 if error else 200
@@ -81,13 +82,13 @@ def put_check(
     except days.ValueRequired:
         if value is not None:
             error = "Scrivi un numero maggiore di zero, o svuota il campo."
-            return render_row(request, session, user_id, day, habit_id, error)
+            return render_row(request, session, user_id, day, window.today, habit_id, error)
         # Il campo svuotato arriva senza valore: è il modo di togliere la spunta
         days.remove_check(session, user_id, window, habit_id, day)
     except days.ValueNotAllowed:
         error = "Questa abitudine si spunta senza valore."
-        return render_row(request, session, user_id, day, habit_id, error)
-    return render_row(request, session, user_id, day, habit_id)
+        return render_row(request, session, user_id, day, window.today, habit_id, error)
+    return render_row(request, session, user_id, day, window.today, habit_id)
 
 
 @router.delete("/days/{day}/checks/{habit_id}", response_class=HTMLResponse)
@@ -100,7 +101,7 @@ def delete_check(
     habit_id: int,
 ):
     days.remove_check(session, user_id, window, habit_id, day)
-    return render_row(request, session, user_id, day, habit_id)
+    return render_row(request, session, user_id, day, window.today, habit_id)
 
 
 @router.put("/days/{day}/note", response_class=HTMLResponse)
