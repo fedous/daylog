@@ -12,16 +12,16 @@
   {% endif %}
   {# disabled su un fieldset disattiva tutti i controlli che contiene, non i link #}
   <fieldset {% if not editable %}disabled{% endif %}>
-  {# Il calendario: i nomi restano fermi a sinistra e il giorno aperto a destra, in mezzo i giorni
-     prima scorrono. Parte da destra, dai più recenti (style.css) #}
+  {# Il calendario: i nomi restano fermi a sinistra e il giorno aperto a destra, in mezzo gli
+     altri giorni scorrono. Parte da destra, dai più recenti (style.css) #}
   <div role="region" aria-label="Calendario delle abitudini">
   <div>
-    <nav aria-label="Giorni prima">
-      {% for month, month_days in day.previous_days | per_mese %}
+    <nav aria-label="Giorni">
+      {% for month, month_days in day.calendar_days | per_mese %}
         <span>
           <small>{{ month }}</small>
-          {% for previous in month_days %}
-            <a href="/days/{{ previous.isoformat() }}" aria-label="{{ previous | giorno }}">{{ previous.day }}</a>
+          {% for other in month_days %}
+            <a href="{% if other == today %}/{% else %}/days/{{ other.isoformat() }}{% endif %}" aria-label="{{ other | giorno }}"{% if other == day.day %} aria-current="date"{% endif %}>{{ other.day }}</a>
           {% endfor %}
         </span>
       {% endfor %}
@@ -36,6 +36,13 @@
     </ul>
   </div>
   </div>
+  {% if day.day != today %}
+    <script>
+      // Un giorno passato: il calendario si apre su di lui, e da lì si va avanti e indietro
+      document.querySelector('main nav [aria-current="date"]')
+        .scrollIntoView({ inline: "center", block: "nearest", behavior: "instant" });
+    </script>
+  {% endif %}
   {% if day.habits %}
     <p><a href="/habits">Modifica abitudini</a></p>
   {% endif %}

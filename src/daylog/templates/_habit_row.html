@@ -6,9 +6,9 @@
   <div>
   <label for="{{ campo }}">{{ row.habit.name }}</label>
   {# Solo da guardare: per chi usa un lettore di schermo valgono come un'immagine con la sua descrizione #}
-  <div role="img" aria-label="Fatta {{ row.previous_done | select | list | length }} volte nei {{ row.previous_done | length }} giorni prima">
-    {% for previous in day.previous_days %}
-      <time datetime="{{ previous.isoformat() }}"{% if row.previous_done[loop.index0] %} data-done{% endif %}></time>
+  <div role="img" aria-label="Fatta {{ row.calendar_done | select | list | length }} giorni su {{ row.calendar_done | length }}">
+    {% for other in day.calendar_days %}
+      <time datetime="{{ other.isoformat() }}"{% if row.calendar_done[loop.index0] %} data-done{% endif %}{% if other == day.day %} aria-current="date"{% endif %}></time>
     {% endfor %}
   </div>
   {% if row.habit.kind == "boolean" %}

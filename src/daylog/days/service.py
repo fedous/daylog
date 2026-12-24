@@ -24,13 +24,13 @@ class ValueNotAllowed(Exception):
 
 @dataclass(frozen=True)
 class HabitDay:
-    """Un'abitudine in un giorno: se è fatta, con che valore, e se lo era nei giorni prima."""
+    """Un'abitudine in un giorno: se è fatta, con che valore, e se lo è negli altri giorni."""
 
     habit: Habit
     done: bool
     value: int | None
-    # Uno per ogni giorno di Day.previous_days, nello stesso ordine
-    previous_done: list[bool]
+    # Uno per ogni giorno di Day.calendar_days, nello stesso ordine
+    calendar_done: list[bool]
 
 
 @dataclass(frozen=True)
@@ -40,8 +40,8 @@ class Day:
     day: date
     habits: list[HabitDay]
     note: str | None
-    # I giorni prima, dal più vecchio
-    previous_days: list[date]
+    # I giorni del calendario, dal più vecchio (get_day)
+    calendar_days: list[date]
 
 
 def _active_habit(session: Session, user_id: int, habit_id: int) -> Habit:
@@ -100,13 +100,24 @@ def set_note(session: Session, user_id: int, window: EditWindow, day: date, text
     session.execute(upsert)
 
 
-def get_day(session: Session, user_id: int, day: date) -> Day:
-    """Il giorno con le abitudini attive. Si legge sempre, anche fuori dalla finestra."""
+def _calendar_days(day: date, today: date) -> list[date]:
+    """I giorni prima di quello aperto. Se è passato, anche lui e quelli dopo, fino a oggi."""
+    first = day - timedelta(days=PREVIOUS_DAYS)
+    last = today if day < today else day - timedelta(days=1)
+    return [first + timedelta(days=n) for n in range((last - first).days + 1)]
+
+
+def get_day(session: Session, user_id: int, day: date, today: date | None = None) -> Day:
+    """Il giorno con le abitudini attive. Si legge sempre, anche fuori dalla finestra.
+
+    today: fin dove arriva il calendario di un giorno passato. Senza, si ferma al giorno prima.
+    """
     active = habits.list_habits(session, user_id)
-    previous_days = [day - timedelta(days=n) for n in range(PREVIOUS_DAYS, 0, -1)]
-    # Il giorno e quelli prima in una query sola
+    calendar_days = _calendar_days(day, today or day)
+    # Il giorno e il calendario in una query sola
     query = select(Check.habit_id, Check.day, Check.value).where(
-        Check.day.between(previous_days[0], day), Check.habit_id.in_([h.id for h in active])
+        Check.day.between(calendar_days[0], max(calendar_days[-1], day)),
+        Check.habit_id.in_([h.id for h in active]),
     )
     values = {(habit_id, checked): value for habit_id, checked, value in session.execute(query)}
     rows = [
@@ -114,11 +125,11 @@ def get_day(session: Session, user_id: int, day: date) -> Day:
             habit=habit,
             done=(habit.id, day) in values,
             value=values.get((habit.id, day)),
-            previous_done=[(habit.id, previous) in values for previous in previous_days],
+            calendar_done=[(habit.id, other) in values for other in calendar_days],
         )
         for habit in active
     ]
     note = session.scalar(
         select(DayNote.text).where(DayNote.user_id == user_id, DayNote.day == day)
     )
-    return Day(day=day, habits=rows, note=note, previous_days=previous_days)
+    return Day(day=day, habits=rows, note=note, calendar_days=calendar_days)
